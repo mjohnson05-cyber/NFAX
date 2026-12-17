@@ -1,6 +1,8 @@
 """Interactive report reader and scan controls."""
 
+import hmac
 import json
+from hashlib import sha256
 from html import escape as esc
 from pathlib import Path
 import streamlit as st
@@ -11,6 +13,28 @@ from nftdd.visual import document
 
 ROOT = Path(__file__).resolve().parent
 st.set_page_config(page_title="NFAX · NFT history report", page_icon="◉", layout="wide")
+
+try:
+    password = st.secrets.get("NFAX_PASSWORD")
+except FileNotFoundError:
+    password = None
+if not isinstance(password, str) or not password:
+    st.error("NFAX access has not been configured.")
+    st.stop()
+
+password_digest = sha256(password.encode()).digest()
+if st.session_state.get("nfax_access") != password_digest:
+    st.title("NFAX")
+    with st.form("nfax_access_form", clear_on_submit=True, width=420):
+        entered = st.text_input("Access password", type="password")
+        submitted = st.form_submit_button("Open NFAX", type="primary")
+    if submitted:
+        if hmac.compare_digest(sha256(entered.encode()).digest(), password_digest):
+            st.session_state["nfax_access"] = password_digest
+            st.rerun()
+        st.error("Incorrect password.")
+    st.stop()
+
 # Fill the screen: above 1400 px wide the page column scales up in 100 px steps,
 # so it keeps the same proportions on a laptop, a large monitor or a projector.
 # (Streamlit strips scripts from page HTML, so this is CSS only; the report

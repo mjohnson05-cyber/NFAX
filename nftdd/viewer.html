@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NFAX · NFT history report</title>
+<style>
+:root{
+  --bg:#000; --card:#1c1c1e; --card2:#2c2c2e; --ink:#f5f5f7; --muted:#a1a1a6; --faint:#6e6e73; --sep:rgba(84,84,88,.5); --accent:#2997ff;
+  --bar:rgba(0,0,0,.72); --shadow:0 12px 40px rgba(0,0,0,.5);
+  --red:#ff453a; --amber:#ff9f0a; --green:#30d158; --gray:#8e8e93;
+  --redbg:rgba(255,69,58,.16); --amberbg:rgba(255,159,10,.16); --greenbg:rgba(48,209,88,.14); --graybg:rgba(142,142,147,.2);
+  --sale:#0a84ff; --xfer:#8e8e93; --mint:#636366; --burn:#ff453a; --linked:#ff453a; --trip:#ff9f0a; --theft:#ff6ac1; --parked:#ac8e68;
+  --paid:#64d2ff; --pay:#63e6e2; --fund:#7d7aff; --link:#da8fff;
+  --nodeText:#fff;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",Inter,system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
+}
+[data-theme="light"]{
+  --bg:#f5f5f7; --card:#fff; --card2:#f5f5f7; --ink:#1d1d1f; --muted:#6e6e73; --faint:#86868b; --sep:rgba(60,60,67,.16); --accent:#0071e3;
+  --bar:rgba(245,245,247,.78); --shadow:0 12px 40px rgba(0,0,0,.12);
+  --red:#e0352b; --amber:#c66a00; --green:#248a3d; --gray:#8e8e93;
+  --redbg:rgba(255,59,48,.1); --amberbg:rgba(255,149,0,.12); --greenbg:rgba(52,199,89,.12); --graybg:rgba(142,142,147,.14);
+  --sale:#007aff; --xfer:#8e8e93; --mint:#aeaeb2; --burn:#ff3b30; --linked:#ff3b30; --trip:#ff9500; --theft:#d1338e; --parked:#a2845e;
+  --paid:#32ade6; --pay:#00a39a; --fund:#5856d6; --link:#af52de;
+}
+*{box-sizing:border-box}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.47 var(--sans);letter-spacing:-.022em;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+code{font:.85em var(--mono);letter-spacing:0}
+.wrap{width:min(100%, 1180px);margin:0 auto;padding:0 28px}
+
+/* bar */
+.bar{position:sticky;top:0;z-index:10;background:var(--bar);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--sep)}
+.bar .wrap{display:flex;align-items:center;gap:12px;height:52px}
+.logo{display:flex;align-items:center;gap:8px;font:italic 800 19px/1 var(--sans);letter-spacing:-.04em;margin-right:auto}
+.logo i{width:5px;height:15px;background:var(--accent);box-shadow:-4px 0 color-mix(in srgb,var(--accent) 45%,transparent);transform:skew(-17deg);margin-left:4px}
+body[data-embedded] .logo{visibility:hidden}
+.bar select{font:14px var(--sans);letter-spacing:-.01em;padding:6px 28px 6px 12px;border:0;border-radius:980px;background:var(--card2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238e8e93' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 11px center;color:var(--ink);appearance:none;-webkit-appearance:none;cursor:pointer}
+.icon{width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.icon:hover{background:var(--card2);color:var(--ink)}
+.icon svg{width:18px;height:18px}
+
+/* hero */
+.hero{display:grid;grid-template-columns:232px 1fr;gap:44px;align-items:center;padding:64px 0 8px}
+.art{width:232px;height:232px;border-radius:28px;object-fit:cover;background:var(--card);box-shadow:var(--shadow);display:block}
+.eyebrow{font-size:15px;font-weight:600;color:var(--muted);letter-spacing:-.01em;margin-bottom:6px}
+h1{font-size:56px;line-height:1.05;font-weight:700;letter-spacing:-.04em;margin:0 0 18px}
+.pill{display:inline-flex;align-items:center;gap:7px;font-size:15px;font-weight:600;letter-spacing:-.01em;padding:6px 14px 6px 12px;border-radius:980px;white-space:nowrap}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.p-red{background:var(--redbg);color:var(--red)} .p-yellow{background:var(--amberbg);color:var(--amber)} .p-green{background:var(--greenbg);color:var(--green)} .p-gray{background:var(--graybg);color:var(--muted)}
+.lede{font-size:24px;line-height:1.33;letter-spacing:-.025em;font-weight:500;margin:14px 0 0;max-width:34em}
+.stats{display:flex;gap:0;margin:28px 0 0}
+.stats div{padding:0 26px;border-left:1px solid var(--sep)}
+.stats div:first-child{padding-left:0;border-left:0}
+.stats b{display:block;font-size:30px;line-height:1.1;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.stats span{font-size:13px;color:var(--muted);letter-spacing:-.01em}
+.meta{margin:28px 0 0;font-size:13px;line-height:1.6;color:var(--faint);letter-spacing:-.005em}
+.meta a{color:var(--muted)}
+.widen{display:flex;gap:10px;align-items:flex-start;margin-top:10px;font-size:14px;color:var(--muted);letter-spacing:-.01em;max-width:52em}
+.widen svg{flex:none;width:16px;height:16px;margin-top:2px;color:var(--link)}
+
+/* sections */
+h2{font-size:34px;line-height:1.12;font-weight:700;letter-spacing:-.035em;margin:84px 0 6px}
+.cap{font-size:17px;color:var(--muted);margin:0 0 22px;max-width:44em}
+.card{background:var(--card);border-radius:20px}
+
+/* risk categories */
+.list{display:grid;grid-template-columns:1fr 1fr;padding:6px 0}
+.row{display:grid;grid-template-columns:12px 1fr auto;gap:0 16px;align-items:center;padding:15px 22px;color:inherit;position:relative;text-decoration:none!important;cursor:pointer}
+.row::before{content:"";position:absolute;left:50px;right:0;top:0;border-top:1px solid var(--sep)}
+.row:nth-child(-n+2)::before{display:none}
+.row:hover{background:color-mix(in srgb,var(--card2) 55%,transparent)}
+.row b{display:block;font-size:17px;font-weight:600;letter-spacing:-.02em}
+.row small{display:block;font-size:14px;color:var(--muted);letter-spacing:-.01em;margin-top:1px}
+.row em{font-style:normal;font-size:15px;font-weight:500;white-space:nowrap}
+.row em::after{content:"›";margin-left:10px;color:var(--faint);font-size:20px;line-height:0;position:relative;top:1px}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}
+.d-red{background:var(--red)} .d-yellow{background:var(--amber)} .d-green{background:var(--green)} .d-gray{background:var(--gray)}
+.c-red{color:var(--red)} .c-yellow{color:var(--amber)} .c-green{color:var(--green)} .c-gray{color:var(--muted)}
+
+/* figure */
+#fig{padding:18px 20px 14px}
+.fighead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 16px;align-items:center;margin-bottom:6px}
+.keyrow{display:flex;flex-wrap:wrap;gap:6px}
+.keyrow span{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);background:var(--card2);border-radius:980px;padding:4px 10px 4px 9px;letter-spacing:-.005em}
+.sw{display:inline-block;width:16px;height:3px;border-radius:2px}
+.nd{display:inline-block;width:9px;height:9px;border-radius:50%}
+.hint{font-size:12px;color:var(--faint)}
+#flow{position:relative}
+#ring{display:block;touch-action:pan-y;user-select:none;-webkit-user-select:none;font-family:var(--sans);cursor:grab}
+#ring:active{cursor:grabbing}
+#ring [data-n]{cursor:pointer}
+#fig [data-g],#fig [data-n],#fig [data-e],#fig [data-i],#fig [data-m],#fig [data-l],#fig [data-t]{transition:opacity .18s}
+#fig .dim{opacity:.1}
+#card,#card2{position:absolute;top:6px;left:0;width:max-content;max-width:min(25rem,46%);background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--sep);border-radius:14px;padding:12px 14px 10px;font-size:13px;line-height:1.5;letter-spacing:-.01em;box-shadow:var(--shadow);pointer-events:none;z-index:2}
+#card.right,#card2.right{left:auto;right:0}
+#card h4,#card2 h4{margin:0;font-size:16px;font-weight:600;letter-spacing:-.02em}
+#card h4 code,#card2 h4 code{font-size:11px;font-weight:400;color:var(--faint);margin-left:6px}
+#card .s,#card2 .s{color:var(--muted);margin:2px 0 6px}
+#card .r,#card2 .r{display:flex;gap:8px;align-items:baseline;padding:1px 0}
+#card .r i,#card2 .r i{flex:none;width:8px;height:8px;border-radius:50%;transform:translateY(-1px)}
+#card .d,#card2 .d{color:var(--faint);font-size:12px;white-space:nowrap}
+.zoom{position:absolute;right:0;bottom:8px;display:flex;flex-direction:column;gap:4px}
+.zoom button{width:30px;height:30px;font:500 16px/1 var(--sans);background:var(--card2);color:var(--ink);border:0;border-radius:50%;cursor:pointer}
+.zoom button:last-child{font-size:13px}
+#tl{border-top:1px solid var(--sep);margin-top:6px;padding-top:10px}
+.tlhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;font-size:12px;color:var(--faint);margin-bottom:2px}
+.tlhead button{font:12px var(--sans);background:var(--card2);border:0;border-radius:980px;color:var(--accent);cursor:pointer;padding:2px 10px}
+#flow2{position:relative;overflow-x:auto}
+#fig2{padding:18px 20px 12px}
+.sub{font-size:24px;line-height:1.2;font-weight:700;letter-spacing:-.03em;margin:36px 0 4px}
+#links{user-select:none;-webkit-user-select:none}
+#fig2 [data-n],#fig2 [data-t]{transition:opacity .18s}
+#fig2 .dim{opacity:.14}
+/* figure 2: linked wallets */
+.lps{display:flex;flex-wrap:wrap;gap:12px;padding:4px 0}
+.lp{flex:1 1 auto;display:flex;justify-content:center;background:var(--card2);border-radius:14px;padding:8px 6px;max-width:100%;overflow:hidden}
+.lp svg{display:block;max-width:100%;height:auto;font-family:var(--sans)}
+
+#tlsvg{display:block;font-family:var(--sans);touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:crosshair}
+
+/* check cards */
+.check{padding:28px 30px 24px;margin:0 0 16px;scroll-margin-top:72px}
+.chead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.chead h3{margin:0;font-size:24px;font-weight:700;letter-spacing:-.03em;margin-right:auto}
+.chead .dot{width:14px;height:14px}
+.ask{font-size:15px;color:var(--muted);margin:2px 0 0 26px}
+.finding{font-size:19px;line-height:1.42;letter-spacing:-.022em;margin:16px 0 0 26px;max-width:40em}
+.body{margin:20px 0 0 26px}
+.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:18px 16px;align-items:start}
+.groups.one{grid-template-columns:1fr}
+.groups.three{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.grp.wide{grid-column:1 / -1}
+/* who the wallets are: one line per wallet, in ownership order */
+.who{background:var(--card2);border-radius:14px;padding:4px 16px}
+.who>div{display:grid;grid-template-columns:7.5em minmax(0,1fr) minmax(0,1.25fr) 9.5em;gap:14px;align-items:center;padding:9px 0;font-size:15px;letter-spacing:-.012em;border-top:1px solid var(--sep)}
+.who>div:first-child{border-top:0;font-size:12px;color:var(--faint);padding:10px 0 6px}
+.who>div>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who .id{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.who .id i{flex:none;width:22px;height:22px;border-radius:50%;background:var(--sale);color:#fff;font:700 11px/22px var(--sans);font-style:normal;text-align:center;letter-spacing:0}
+.who .id.other i{background:var(--faint);width:10px;height:10px;margin:0 6px}
+.who .id.cur i{box-shadow:0 0 0 2px var(--card2),0 0 0 3.5px var(--sale)}
+.who .id small{font-size:12px;color:var(--muted)}
+.who .no{color:var(--faint)}
+.who .fd{color:var(--muted)}
+.who a{font:13px var(--mono);letter-spacing:0;text-align:right}
+#play{display:inline-flex;align-items:center;gap:6px;font:600 12px var(--sans);letter-spacing:-.005em;background:var(--accent);border:0;border-radius:980px;color:#fff;cursor:pointer;padding:4px 12px 4px 10px;margin-right:4px}
+#play:hover{filter:brightness(1.08)}
+#play svg{width:10px;height:10px}
+#fig .past{opacity:.4}
+.grp h5{margin:0 0 7px 2px;font-size:13px;font-weight:600;color:var(--muted);letter-spacing:-.005em}
+.grp.alert .tab{box-shadow:inset 0 0 0 1.5px var(--red)}
+.tab{background:var(--card2);border-radius:14px;padding:2px 16px}
+.tr{display:grid;grid-template-columns:minmax(6.5em,34%) 1fr 20px;gap:12px;padding:10px 0;font-size:15px;line-height:1.4;letter-spacing:-.012em;border-top:1px solid var(--sep)}
+.tr:first-child{border-top:0}
+.tr>span:first-child{color:var(--muted)}
+.tr>span{min-width:0}
+.tr>span:nth-child(2){overflow-wrap:anywhere}
+.tr .links{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;margin-top:3px}
+.tr .links a{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:inline-block;vertical-align:top}
+.vals div{padding:1px 0}
+.vals div+div{color:var(--muted)}
+.mk{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;line-height:1;margin-top:0}
+.mk-pass{color:var(--green)} .mk-flag-red{background:var(--red);color:#fff} .mk-flag-yellow,.mk-flag-green,.mk-flag-gray{background:var(--amber);color:#fff} .mk-na{color:var(--faint)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags span{font-size:13px;font-weight:500;padding:3px 10px;border-radius:980px;background:color-mix(in srgb,var(--ink) 9%,transparent);letter-spacing:-.01em}
+.tags.hot span{background:var(--redbg);color:var(--red)}
+.ftags{margin:12px 0 0 26px}
+.led{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.blk{flex:none;width:168px;background:var(--card2);border-radius:12px;padding:9px 12px 10px;font-size:13px;letter-spacing:-.01em}
+.blk a{color:inherit;display:block;text-decoration:none}
+.blk .ev{font-size:12px;color:var(--faint)}
+.blk .ft{font:12px/1.4 var(--mono);letter-spacing:0;margin:3px 0 1px;white-space:nowrap}
+.blk .pr{font-size:16px;font-weight:600;white-space:nowrap;letter-spacing:-.02em}
+.t-sale{color:var(--sale)} .t-xfer{color:var(--xfer)} .t-paid{color:var(--paid)}
+details.more{margin:16px 0 0 26px}
+details.more>summary,details.rec>summary{list-style:none;cursor:pointer;color:var(--accent);font-size:15px;letter-spacing:-.01em;display:inline-flex;align-items:center;gap:6px}
+details>summary::-webkit-details-marker{display:none}
+details.more>summary::after{content:"›";display:inline-block;font-size:19px;line-height:1;transition:transform .2s}
+details.more[open]>summary::after{transform:rotate(90deg)}
+details.more .inner{margin-top:14px}
+.notes{margin:12px 0 0;padding:0;list-style:none;font-size:15px;color:var(--muted);letter-spacing:-.012em;max-width:46em}
+.notes li{padding:3px 0 3px 16px;position:relative}
+.notes li::before{content:"";position:absolute;left:2px;top:.72em;width:5px;height:5px;border-radius:50%;background:var(--faint)}
+.notes .lim{color:var(--faint)}
+
+/* checks that found nothing */
+.quiet{padding:4px 0}
+details.q{border-top:1px solid var(--sep);margin-left:52px;scroll-margin-top:72px}
+details.q:first-child{border-top:0}
+details.q>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:12px 1fr auto;gap:0 16px;align-items:center;padding:16px 22px 16px 0;margin-left:-30px}
+details.q>summary b{display:block;font-size:17px;font-weight:600;letter-spacing:-.02em}
+details.q>summary small{display:block;font-size:15px;color:var(--muted);letter-spacing:-.012em;margin-top:1px}
+details.q>summary em{font-style:normal;font-size:15px;font-weight:500;white-space:nowrap}
+details.q>summary em::after{content:"›";margin-left:10px;color:var(--faint);font-size:20px;line-height:0;display:inline-block;transition:transform .2s;position:relative;top:1px}
+details.q[open]>summary em::after{transform:rotate(90deg)}
+.qbody{padding:2px 22px 22px 0}
+.qbody .notes{margin-top:14px}
+
+/* records */
+.recs{padding:4px 0}
+details.rec{border-top:1px solid var(--sep);margin-left:22px}
+details.rec:first-child{border-top:0}
+details.rec>summary{display:flex;justify-content:space-between;width:100%;padding:15px 22px 15px 0;color:var(--ink);font-size:17px}
+details.rec>summary span{color:var(--muted);font-size:15px}
+details.rec>summary span::after{content:"›";margin-left:10px;color:var(--faint);font-size:20px;display:inline-block;transition:transform .2s;position:relative;top:1px}
+details.rec[open]>summary span::after{transform:rotate(90deg)}
+.rec .inner{padding:0 22px 18px 0;overflow-x:auto}
+table.ap{border-collapse:collapse;width:100%;font-size:13px;letter-spacing:-.005em}
+.ap th,.ap td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--sep);vertical-align:top}
+.ap th{font-weight:600;color:var(--muted);font-size:12px}
+.ap td.red{color:var(--red);font-weight:600}
+.wl{columns:2 22rem;font:12px/1.9 var(--mono);color:var(--muted);overflow-wrap:anywhere;letter-spacing:0}
+.how{font-size:15px;line-height:1.55;color:var(--muted);letter-spacing:-.012em}
+.how dl{display:grid;grid-template-columns:11em 1fr;gap:10px 20px;margin:0}
+.how dt{color:var(--ink);font-weight:600}
+.how dd{margin:0}
+.how p{margin:14px 0 0}
+footer{margin:56px 0 0;padding:22px 0 48px;border-top:1px solid var(--sep);font-size:12px;line-height:1.6;color:var(--faint);letter-spacing:-.005em}
+
+@media (max-width:860px){
+  .list{grid-template-columns:1fr}
+  .row:nth-child(2)::before{display:block}
+}
+@media (max-width:700px){
+  .wrap{padding:0 18px}
+  .hero{grid-template-columns:1fr;gap:22px;padding-top:32px}
+  .art{width:128px;height:128px;border-radius:22px}
+  h1{font-size:40px}
+  .lede{font-size:20px}
+  .stats div{padding:0 16px} .stats b{font-size:24px}
+  h2{font-size:28px;margin-top:60px}
+  .row{padding:13px 16px;grid-template-columns:10px 1fr auto;gap:0 12px}
+  .row::before{left:38px}
+  .row small{display:none}
+  .check{padding:22px 18px 20px}
+  .ask,.finding,.body,details.more,.ftags{margin-left:0}
+  details.q{margin-left:40px} details.q>summary{margin-left:-24px;grid-template-columns:10px 1fr auto;gap:0 14px;padding-right:16px} .qbody{padding-right:16px}
+  .tr{grid-template-columns:1fr 20px} .tr>span:first-child{grid-column:1 / -1;font-size:13px;margin-bottom:-6px}
+  .how dl{grid-template-columns:1fr} .how dd{margin-top:-6px}
+  .who>div{grid-template-columns:auto 1fr;gap:2px 12px;padding:10px 0}
+  .who>div:first-child{display:none}
+  .who .fd,.who a{grid-column:2;text-align:left}
+  #card,#card2{position:static;max-width:none;width:auto;margin-top:6px;box-shadow:none}
+  .hint{display:none}
+}
+@media print{
+  html{zoom:1!important}
+  .bar,.zoom,.hint,#play{display:none}
+  body{font-size:12px} .check{break-inside:avoid}
+  details>*:not(summary){display:block}
+}
+</style>
+</head>
+<body>
+<header class="bar"><div class="wrap">
+  <div class="logo"><i></i>NFAX</div>
+  <select id="pick" aria-label="Select report"></select>
+  <button class="icon" id="theme" type="button" aria-label="Switch appearance"></button>
+  <button class="icon" type="button" onclick="window.print()" aria-label="Print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><path d="M6 14h12v7H6z"/></svg></button>
+</div></header>
+<main class="wrap" id="out"></main>
+<script type="application/json" id="payload">__REPORTS__</script>
+<script>
+const REPORTS = JSON.parse(document.getElementById("payload").textContent);
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const short = a => a && a.length > 15 ? a.slice(0,6) + "…" + a.slice(-4) : (a || "");
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+let CURRENT = null;
+
+const SUN = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></svg>`;
+const MOON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>`;
+function setTheme(t){
+  document.documentElement.dataset.theme = t;
+  $("#theme").innerHTML = t === "dark" ? SUN : MOON;
+  try { localStorage.setItem("nfax-theme", t); } catch (e) {}
+  drawFlow();
+}
+
+function blockHTML(b){
+  const side = (l, a) => a ? `<b>${esc(l)}</b> ${esc(a)}` : `<b>${esc(l)}</b>`;
+  return `<div class="blk"><a href="https://etherscan.io/tx/${esc(b.tx)}" target="_blank" rel="noopener">
+    <div class="ev">${esc(b.event)} · ${esc(b.date)}</div>
+    <div class="ft">${side(b.frm, b.fa)} → ${side(b.to, b.ta)}</div>
+    <div class="pr t-${b.price ? "sale" : b.unpriced ? "paid" : "xfer"}">${esc(b.price || (b.unpriced ? "paid, price unknown" : "no payment"))}</div></a></div>`;
+}
+
+/* ---------- Figure: a ring of wallets (who held it, who paid whom) and a
+   price strip (when, for how much). Hovering either lights up the other. ---------- */
+const ZERO = "0x" + "0".repeat(40);
+const ETHISH = new Set(["ETH", "WETH", "Blur Pool"]);
+const RANK = {mint: 0, xfer: 1, burn: 1, paid: 2, sale: 2, parked: 3, trip: 4, linked: 5, theft: 6};
+const TONE_NAME = {link: "Linked in their ETH history", sale: "Sale", xfer: "Transfer, no payment", paid: "Paid, price unknown", linked: "Sale between linked wallets", trip: "Sold back to an earlier holder", theft: "Theft pattern", parked: "Parked and returned", pay: "Payment between holders", fund: "First ETH", mint: "Mint", burn: "Burn"};
+let PLAY = null; // {i: the transfer reached, on: running, timer}
+let FIG = null, LAY = null, TL = null, POS = {}, VIEW = {k: 1, x: 0, y: 0}, FOCUS = null, WIN = null, PT = null;
+
+const viaName = a => { const v = FIG.via[a]; return !v ? short(a) : v.members ? v.label : v.label === "private wallet" ? "private wallet " + short(a) : v.label + " deposit " + short(a); };
+const lab = a => a === ZERO ? "Mint" : (FIG.L[a] && FIG.L[a].label) || short(a);
+const num = x => x >= 100 ? Math.round(x).toLocaleString("en-US") : (+x.toPrecision(3)).toLocaleString("en-US", {maximumFractionDigits: 4});
+const toneCol = t => css("--" + ({mint: "mint", burn: "burn"}[t] || t)) || css("--sale");
+function range(ms){
+  const by = {};
+  ms.filter(m => m.amount).forEach(m => (by[m.coin] = by[m.coin] || []).push(m.amount));
+  return Object.entries(by).map(([c, v]) => { const lo = Math.min(...v), hi = Math.max(...v); return (lo === hi ? num(lo) : num(lo) + "–" + num(hi)) + " " + c; }).join(", ");
+}
+const span = ms => ms[0].date === ms[ms.length - 1].date ? ms[0].date : ms[0].date + " → " + ms[ms.length - 1].date;
+const count = ms => { const s = ms.filter(m => m.amount).length; return ms.length === 1 ? (s ? "sale" : "no payment") : `${ms.length} transfers${s ? `, ${s} sales` : ""}`; };
+
+function model(){
+  const N = CURRENT.view.network, L = CURRENT.view.timeline.lanes;
+  const moves = N.moves.map((m, i) => ({...m, i, tone: m.a === ZERO ? "mint" : m.tone, eth: ETHISH.has(m.coin) ? m.amount : 0}));
+  const order = [];
+  moves.forEach(m => [m.a, m.b].forEach(a => order.includes(a) || order.push(a)));
+  const P = {};
+  moves.forEach(m => {
+    const k = m.k = [m.a, m.b].sort().join("|");
+    const p = P[k] = P[k] || {k, ends: k.split("|"), moves: [], from: new Set()};
+    p.moves.push(m); p.from.add(m.a);
+  });
+  const pairs = Object.values(P).filter(p => p.ends[0] !== p.ends[1]);
+  pairs.forEach(p => { p.tone = p.moves.reduce((t, m) => (RANK[m.tone] ?? 1) > (RANK[t] ?? 1) ? m.tone : t, p.moves[0].tone); p.both = p.from.size > 1; });
+  const group = {};
+  N.clusters.forEach(c => { const g = {members: c.members, hot: c.pairs.some(p => p.sales > 0)}; c.members.forEach(m => group[m] = g); });
+  const money = [];
+  N.clusters.forEach(c => {
+    c.payments.forEach(p => money.push({kind: "pay", a: p.a, b: p.b, n: p.n, amt: p.total, date: p.first || ""}));
+    c.funding.forEach(f => money.push({kind: "fund", a: f.a, b: f.b, n: 1, amt: f.eth, date: f.date, tx: f.tx}));
+  });
+  money.forEach((m, i) => m.id = i);
+  const funders = [...new Set(money.map(m => m.a).filter(a => !order.includes(a)))];
+  const deg = {};
+  moves.forEach(m => { deg[m.a] = (deg[m.a] || 0) + 1; deg[m.b] = (deg[m.b] || 0) + 1; });
+  const C = CURRENT.view.connections || {links: [], via: {}, names: {}};
+  // links between two holders (direct payments), and spokes from a wallet in
+  // between (shared funder, shared exit, pass-through, deposit address) to each holder;
+  // three or more such wallets between the same holders become one node
+  const via = {...C.via}, alias = {}, vg = {};
+  Object.values(C.via).forEach(v => { const k = v.wallets.filter(w => order.includes(w)).sort().join(","); (vg[k] = vg[k] || []).push(v.addr); });
+  Object.entries(vg).forEach(([k, list]) => {
+    if (list.length < 3) return;
+    const id = "agg:" + k;
+    via[id] = {addr: id, label: `${list.length} private wallets`, roles: [...new Set(list.flatMap(a => C.via[a].roles))], wallets: k.split(","), members: list};
+    list.forEach(a => alias[a] = id);
+  });
+  const LP = {};
+  const add = (k, ends, x, extra) => { const l = LP[k] = LP[k] || {k, ends, items: [], strong: false, ...extra}; l.items.push(x); l.strong = l.strong || x.strength === "strong"; return l; };
+  C.links.forEach(x => {
+    if (!order.includes(x.a) || !order.includes(x.b) || x.kind === "nft") return;
+    if (!x.via){ add([x.a, x.b].sort().join("|"), [x.a, x.b].sort(), x, {spoke: false}); return; }
+    const vid = alias[x.via] || x.via;
+    [x.a, x.b].forEach(w => {
+      const into = x.kind === "exit" || x.kind === "deposit" || (x.kind === "path" && w === x.a);
+      const l = add(vid + ">" + w, [vid, w], x, {spoke: true, into: false, outof: false});
+      if (into) l.into = true; else l.outof = true;
+    });
+  });
+  const links = Object.values(LP); links.forEach((l, i) => l.id = i);
+  // one line per pair of wallets for all the ETH between them
+  const T = {};
+  const tie = ends => { const k = [...ends].sort().join("|"); return T[k] = T[k] || {k, ends: k.split("|"), money: [], links: [], dir: new Set(), n: 0}; };
+  money.forEach(m => { const t = tie([m.a, m.b]); t.money.push(m.id); t.dir.add(m.a); t.n += m.n; });
+  links.forEach(l => { if (l.spoke) return; const t = tie(l.ends); t.links.push(l.id); t.n = Math.max(t.n, l.items.reduce((s, x) => s + (x.n || 1), 0)); });
+  const ties = Object.values(T);
+  ties.forEach((t, i) => {
+    t.id = i;
+    const kinds = new Set(t.money.map(id => money[id].kind)), direct = t.links.some(id => links[id].items.some(x => x.kind === "direct"));
+    t.kind = kinds.has("pay") || direct ? "pay" : kinds.has("fund") ? "fund" : "link";
+    t.strong = t.links.some(id => links[id].strong);
+  });
+  const vias = Object.keys(via).filter(v => !alias[v] && !order.includes(v) && via[v].wallets.filter(w => order.includes(w)).length >= 2);
+  return {moves, order, pairs, group, money, funders, deg, L, links, ties, names: C.names || {}, vias, via};
+}
+
+function place(F, W, H, extra = 0){
+  const n = F.order.length, L = {cx: W / 2, cy: H / 2, ring: n > 3};
+  if (!L.ring){
+    const gx = Math.min(300, (W - 200) / Math.max(1, n - 1));
+    L.R = gx; L.cy = H * .42;
+    F.order.forEach((a, i) => L[a] = {x: L.cx + (i - (n - 1) / 2) * gx, y: L.cy, t: Math.PI / 2});
+  } else {
+    L.R = Math.max(110, Math.min(H / 2 - 64 - extra, W / 2 - 160 - extra));
+    const step = 2 * Math.PI / (n + .6);
+    F.order.forEach((a, i) => { const t = -Math.PI / 2 + .3 * step + i * step; L[a] = {x: L.cx + L.R * Math.cos(t), y: L.cy + L.R * Math.sin(t), t}; });
+  }
+  for (const a in POS) if (L[a]) Object.assign(L[a], POS[a]);
+  return L;
+}
+
+const nodeR = a => a === ZERO ? 7 : FIG.via[a] && !FIG.order.includes(a) ? (FIG.via[a].members ? 9 : 7) : FIG.L[a] && FIG.L[a].kind === "funder" ? 8 : Math.min(FIG.order.length > 30 ? 10 : 18, 10 + 2.2 * Math.sqrt(FIG.deg[a] || 1));
+function ctrl(p, q, out = 0){
+  const mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2, d = Math.hypot(q.x - p.x, q.y - p.y);
+  if (!LAY.ring) return {x: mx, y: my + (out ? 1 : -1) * (d * .3 + 14) * (out || 1)};
+  if (out){ const ux = mx - LAY.cx, uy = my - LAY.cy, l = Math.hypot(ux, uy) || 1; return {x: mx + ux / l * (d * .28 + 26) * out, y: my + uy / l * (d * .28 + 26) * out}; }
+  const k = .18 + .62 * Math.min(1, d / (2 * LAY.R));
+  return {x: mx + (LAY.cx - mx) * k, y: my + (LAY.cy - my) * k};
+}
+// the two control points of a curve from a to b, before its ends are placed on the circles
+function bez(a, b, out){
+  const p = LAY[a], q = LAY[b], c = ctrl(p, q, out), ox = c.x - (p.x + q.x) / 2, oy = c.y - (p.y + q.y) / 2;
+  return {c1: {x: p.x + (q.x - p.x) * .2 + ox * .75, y: p.y + (q.y - p.y) * .2 + oy * .75}, c2: {x: p.x + (q.x - p.x) * .8 + ox * .75, y: p.y + (q.y - p.y) * .8 + oy * .75}};
+}
+/* Every line that meets a wallet gets its own point on the wallet's circle.
+   Lines are first aimed where they naturally arrive; ends that would land
+   closer than ~13px apart are pushed apart around the circle, and the curve's
+   nearby control point moves with its end, so lines fan in side by side
+   instead of piling their arrowheads on one spot. */
+function ports(E){
+  const at = {};
+  E.forEach(e => {
+    [["s", e.a, e.c1], ["e", e.b, e.c2]].forEach(([end, n, c]) => {
+      const p = LAY[n]; if (!p) return;
+      (at[n] = at[n] || []).push({e, end, ang: Math.atan2(c.y - p.y, c.x - p.x)});
+    });
+  });
+  Object.entries(at).forEach(([n, list]) => {
+    const l = FIG.L[n] || {}, r = nodeR(n) + (n === CURRENT.holder || l.holder ? 9 : 4), p = LAY[n];
+    if (list.length > 1){
+      let g = Math.min(.9, 13 / r);
+      if (g * list.length > 2 * Math.PI) g = 2 * Math.PI / list.length;
+      list.sort((x, y) => x.ang - y.ang);
+      for (let it = 0; it < 40; it++){
+        let moved = false;
+        for (let i = 0; i < list.length; i++){
+          const x = list[i], y = list[(i + 1) % list.length];
+          let d = y.ang - x.ang; if (i === list.length - 1) d += 2 * Math.PI;
+          if (d < g - 1e-3){ const push = (g - d) / 2; x.ang -= push; y.ang += push; moved = true; }
+        }
+        if (!moved) break;
+      }
+    }
+    list.forEach(o => {
+      const pt = {x: p.x + r * Math.cos(o.ang), y: p.y + r * Math.sin(o.ang)};
+      const c = o.end === "s" ? o.e.c1 : o.e.c2, nat = Math.atan2(c.y - p.y, c.x - p.x);
+      const dx = pt.x - (p.x + r * Math.cos(nat)), dy = pt.y - (p.y + r * Math.sin(nat));
+      if (o.end === "s"){ o.e.s = pt; o.e.c1 = {x: c.x + dx, y: c.y + dy}; } else { o.e.t = pt; o.e.c2 = {x: c.x + dx, y: c.y + dy}; }
+    });
+  });
+  const back = (p, c, d) => { const dx = p.x - c.x, dy = p.y - c.y, l = Math.hypot(dx, dy) || 1; return {x: p.x - dx / l * d, y: p.y - dy / l * d}; };
+  E.forEach(e => {
+    if (e.ts) e.s = back(e.s, e.c1, e.ts);
+    if (e.tt) e.t = back(e.t, e.c2, e.tt);
+    const f = v => v.toFixed(1);
+    e.d = `M${f(e.s.x)} ${f(e.s.y)} C${f(e.c1.x)} ${f(e.c1.y)} ${f(e.c2.x)} ${f(e.c2.y)} ${f(e.t.x)} ${f(e.t.y)}`;
+    e.mx = (e.s.x + 3 * e.c1.x + 3 * e.c2.x + e.t.x) / 8; e.my = (e.s.y + 3 * e.c1.y + 3 * e.c2.y + e.t.y) / 8;
+  });
+}
+
+// which sets of linked wallets get a track, and which track (0 nearest the ring)
+function laneSets(F, L){
+  if (!L.ring || !F.LK) return [];
+  const TAU = 2 * Math.PI, norm = t => ((t % TAU) + TAU) % TAU;
+  const sets = F.LK.comps.filter(c => c.ws.length > 1 && c.ws.every(a => L[a])).map(c => {
+    const ts = c.ws.map(a => norm(L[a].t)).sort((x, y) => x - y);
+    let k = 0, big = -1;
+    ts.forEach((t, i) => { const g = i === ts.length - 1 ? ts[0] + TAU - t : ts[i + 1] - t; if (g > big){ big = g; k = i; } });
+    return {c, a0: ts[(k + 1) % ts.length], span: TAU - big};
+  }).sort((x, y) => x.span - y.span);
+  const used = [], hit = (p, q) => [0, TAU, -TAU].some(o => p.a0 + o < q.a0 + q.span + .08 && q.a0 < p.a0 + o + p.span + .08);
+  sets.forEach(o => { let k = 0; while ((used[k] || []).some(q => hit(o, q))) k++; (used[k] = used[k] || []).push(o); o.k = k; });
+  return sets;
+}
+function drawRing(){
+  const el = $("#ring"); if (!el || !FIG) return;
+  const F = FIG, W0 = $("#flow").clientWidth, W = Math.max(W0, 540), n = F.order.length;
+  const H = n > 3 ? Math.round(n <= 8 ? Math.min(540, Math.max(420, W * .42)) : Math.min(800, Math.max(500, W * .58))) : 250;
+  let L = LAY = place(F, W, H);
+  // the linked-wallet tracks outside the ring need room, so the ring shrinks a little
+  const sets = laneSets(F, L), lanes = sets.length ? Math.max(...sets.map(o => o.k)) + 1 : 0;
+  if (lanes) L = LAY = place(F, W, H, 12 + (lanes - 1) * 10);
+  const outer = lanes ? L.R + Math.max(...F.order.map(nodeR)) + 10 + (lanes - 1) * 10 : 0;
+  const card = css("--card"), faint = css("--faint"), muted = css("--muted"), mono = css("--mono"), sep = css("--sep"), ink = css("--ink");
+  // a slim swept arrowhead: its notch sits on the end of the line, its tip 8px further on
+  const tones = [...new Set(F.pairs.map(p => p.tone).concat(F.moves.map(m => m.tone)))];
+  const defs = `<defs>${tones.map(t => `<marker id="ah-${t}" viewBox="0 0 11 10" refX="3" refY="5" markerWidth="11" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 .7L11 5L0 9.3L3 5Z" fill="${toneCol(t)}"/></marker>`).join("")}</defs>`;
+  /* One line per pair of wallets. A transfer to the next holder runs along the
+     ring itself; one that skips ahead or goes back crosses the circle as a curve,
+     whose ends get their own points on each wallet's circle. */
+  const E = [], at = a => F.order.indexOf(a), f1 = v => v.toFixed(1);
+  F.pairs.forEach(p => {
+    const [a, b] = p.moves[0].a === p.ends[0] ? p.ends : [p.ends[1], p.ends[0]];
+    if (!L[a] || !L[b]) return;
+    if (L.ring && Math.abs(at(a) - at(b)) === 1 && !POS[a] && !POS[b]){
+      const g = at(b) > at(a) ? 1 : -1, R = L.R, gap = n => { const l = F.L[n] || {}; return 2 * Math.asin(Math.min(1, (nodeR(n) + (n === CURRENT.holder || l.holder ? 9 : 4)) / (2 * R))); };
+      let sa = L[a].t + g * gap(a), ea = L[b].t - g * gap(b);
+      const room = (ea - sa) * g * R > 18, arrow = room ? 8 / R : 0;
+      if (p.both && room) sa += g * arrow;
+      ea -= g * arrow;
+      const pt = t => ({x: L.cx + R * Math.cos(t), y: L.cy + R * Math.sin(t)}), S = pt(sa), T = pt(ea), M = pt((sa + ea) / 2);
+      E.push({o: p, a, b, room, d: `M${f1(S.x)} ${f1(S.y)} A${f1(R)} ${f1(R)} 0 0 ${g > 0 ? 1 : 0} ${f1(T.x)} ${f1(T.y)}`, mx: M.x, my: M.y});
+    } else E.push({o: p, a, b, ...bez(a, b), ts: p.both ? 8 : 0, tt: 8, curve: true});
+  });
+  ports(E.filter(e => e.curve));
+  LAY.E = E;
+  const s = [];
+  if (L.ring) s.push(`<circle cx="${L.cx}" cy="${L.cy}" r="${L.R}" fill="none" stroke="${sep}" stroke-width="1"/>`);
+  const busy = n > 30;
+  /* Each set of linked wallets gets a purple track just outside the ring: an arc
+     from its first wallet to its last, the short way round, with a stem to each
+     wallet in the set. Sets whose arcs overlap take the next track out. Names sit
+     beyond the tracks, so the two never touch. */
+  LAY.lanes = [];
+  if (L.ring && sets.length){
+    const rMax = Math.max(...F.order.map(nodeR));
+    sets.forEach(o => o.rho = L.R + rMax + 10 + o.k * 10);
+    const lc = toneCol("link");
+    sets.forEach(o => {
+      const i = LAY.lanes.length, pt = (t, r) => `${f1(L.cx + r * Math.cos(t))} ${f1(L.cy + r * Math.sin(t))}`;
+      LAY.lanes.push(o);
+      const arc = `M${pt(o.a0, o.rho)} A${f1(o.rho)} ${f1(o.rho)} 0 ${o.span > Math.PI ? 1 : 0} 1 ${pt(o.a0 + o.span, o.rho)}`;
+      let h = `<g data-g="${i}"><path d="${arc}" fill="none" stroke="transparent" stroke-width="12"/><path d="${arc}" fill="none" stroke="${lc}" stroke-width="2" stroke-linecap="round" stroke-opacity=".9"/>`;
+      o.c.ws.forEach(a => {
+        const p = L[a], t = L[a].t, r0 = nodeR(a) + (a === CURRENT.holder || (F.L[a] || {}).holder ? 9 : 3), x = p.x + Math.cos(t) * r0, y = p.y + Math.sin(t) * r0;
+        h += `<path d="M${f1(x)} ${f1(y)} L${pt(t, o.rho)}" stroke="${lc}" stroke-width="2" stroke-linecap="round" stroke-opacity=".9"/><circle cx="${f1(L.cx + o.rho * Math.cos(t))}" cy="${f1(L.cy + o.rho * Math.sin(t))}" r="3" fill="${lc}"/>`;
+      });
+      s.push(h + `</g>`);
+    });
+  }
+  E.sort((x, y) => (RANK[x.o.tone] ?? 1) - (RANK[y.o.tone] ?? 1)).forEach(e => {
+    const p = e.o, c = toneCol(p.tone), k = p.moves.length, dots = p.tone === "xfer";
+    const w = Math.max(dots ? 2.4 : 1.6, Math.min(3.6, 1.6 + .8 * Math.log2(k)));
+    const dash = dots ? `stroke-dasharray="0.1 ${(w + 3).toFixed(1)}"` : p.tone === "parked" || p.tone === "paid" ? `stroke-dasharray="6 5"` : "";
+    const ends = e.room === false ? "" : `marker-end="url(#ah-${p.tone})" ${p.both ? `marker-start="url(#ah-${p.tone})"` : ""}`;
+    let h = `<g data-e="${p.k}"><path d="${e.d}" fill="none" stroke="transparent" stroke-width="16"/>`
+      + `<path d="${e.d}" fill="none" stroke="${card}" stroke-width="${(w + 4).toFixed(1)}" stroke-linecap="round"/>`
+      + `<path d="${e.d}" fill="none" stroke="${c}" stroke-width="${w.toFixed(1)}" stroke-linecap="round" ${dash} ${ends}/>`;
+    if (k > 1 && !busy){
+      // the count sits just inside its line, reading toward the centre
+      const ix = L.ring ? L.cx - e.mx : 0, iy = L.ring ? L.cy - e.my : -1, il = Math.hypot(ix, iy) || 1, ux = -ix / il;
+      const off = e.curve ? 0 : 12, anchor = !e.curve && ux > .35 ? "end" : !e.curve && ux < -.35 ? "start" : "middle";
+      h += `<text x="${(e.mx + ix / il * off).toFixed(1)}" y="${(e.my + iy / il * off + 4).toFixed(1)}" text-anchor="${anchor}" font-size="11" font-weight="600" fill="${c}" paint-order="stroke" stroke="${card}" stroke-width="5" stroke-linejoin="round">${k} transfers</text>`;
+    }
+    s.push(h + `</g>`);
+  });
+  s.push(`<g id="hl" pointer-events="none"></g>`);
+  // wallets
+  const boxes = [];
+  F.order.forEach(a => {
+    const p = L[a]; if (!p) return;
+    const l = F.L[a] || {}, r = nodeR(a);
+    const fill = a === ZERO ? toneCol("mint") : l.ofac ? css("--red") : toneCol("sale");
+    const holder = a === CURRENT.holder || l.holder;
+    let h = `<g data-n="${a}">`;
+    if (holder) h += `<circle cx="${p.x}" cy="${p.y}" r="${r + 5.5}" fill="none" stroke="${fill}" stroke-width="2"/>`;
+    h += `<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${fill}" stroke="${card}" stroke-width="2"/>`;
+    const t = a === ZERO ? "" : lab(a);
+    if (t && r >= 8) h += `<text x="${p.x}" y="${p.y + r * .34}" text-anchor="middle" font-size="${(t.length > 1 ? .74 : .95) * r}" font-weight="700" fill="${css("--nodeText")}">${esc(t)}</text>`;
+    if (!busy || holder || a === ZERO || F.LW.has(a) || l.ofac || (F.deg[a] || 0) > 2){
+      const ux = L.ring ? Math.cos(p.t) : 0, uy = L.ring ? Math.sin(p.t) : 1;
+      const anchor = ux > .3 ? "start" : ux < -.3 ? "end" : "middle";
+      const pub = F.names[a] && F.names[a].name;
+      const name = a === ZERO ? "Minted" : pub ? fit(pub, 150) : short(a);
+      const tag = [holder && "Current holder", l.ofac && "OFAC SDN"].filter(Boolean).join(" · ");
+      const lines = uy < -.3 && tag ? [tag, name] : [name, tag].filter(Boolean);
+      const wd = Math.max(...lines.map(t => t.length)) * 6.3 + 6, ht = lines.length * 14;
+      let d = Math.max(r + (holder ? 13 : 9), outer && L.ring ? outer - L.R + 12 : 0), x, y, bx;
+      for (let tries = 0; tries < 5; tries++, d += 13){
+        x = p.x + ux * d; y = p.y + uy * d + (uy > .3 ? 10 : uy < -.3 ? -2 : 4);
+        const x0 = anchor === "start" ? x : anchor === "end" ? x - wd : x - wd / 2, y0 = uy < -.3 ? y - ht + 4 : y - 11;
+        bx = {x0, x1: x0 + wd, y0, y1: y0 + ht};
+        if (!boxes.some(q => q.x0 < bx.x1 && bx.x0 < q.x1 && q.y0 < bx.y1 && bx.y0 < q.y1)) break;
+      }
+      boxes.push(bx);
+      lines.forEach((line, i) => {
+        const strong = line === tag;
+        h += `<text x="${x.toFixed(1)}" y="${(y + (i - (uy < -.3 ? lines.length - 1 : 0)) * 14).toFixed(1)}" text-anchor="${anchor}" font-size="${strong ? 11.5 : 11}" ${strong ? `font-weight="600" fill="${l.ofac ? css("--red") : ink}"` : pub && a !== ZERO ? `fill="${muted}"` : `fill="${faint}" font-family="${a === ZERO ? "inherit" : mono}"`} paint-order="stroke" stroke="${card}" stroke-width="4" stroke-linejoin="round">${esc(line)}</text>`;
+      });
+    }
+    s.push(h + `</g>`);
+  });
+  const k = VIEW.k, tr = `translate(${VIEW.x} ${VIEW.y}) translate(${L.cx} ${L.cy}) scale(${k}) translate(${-L.cx} ${-L.cy})`;
+  el.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  el.setAttribute("width", W0); el.setAttribute("height", Math.round(H * W0 / W));
+  el.innerHTML = defs + `<g id="vp" transform="${tr}">${s.join("")}</g>`;
+  LAY.scale = screenScale(el);
+}
+
+// shorten a name to about px wide at 12 px type (capitals are wider)
+const fit = (t, px) => { let w = 0, out = ""; for (const ch of t){ w += /[A-Z0-9_\-]/.test(ch) ? 7.6 : /[ilj.!|]/.test(ch) ? 3.4 : 6.4; if (w > px){ return out + "…"; } out += ch; } return out; };
+const nameOf = (a, px = 110) => { if (a === ZERO) return "Minted"; if (a === "burn") return "Burned"; const p = FIG.names[a] && FIG.names[a].name; return p ? fit(p, px) : short(a); };
+
+
+/* ---------- Figure 2: how the linked wallets are connected ----------
+   One panel for each set of connected holders. Within a panel, a short
+   physical layout: wallets that paid each other are pulled together, all
+   others are pushed apart, so groups show as groups and lines rarely cross.
+   A line is ETH sent between two holders, labelled with the count; red when
+   the NFT was also sold between them. A diamond is an outside wallet both used. */
+const ROLE = {"funded both": "funder", "paid by both": "exit wallet", "passed ETH between them": "relay wallet"};
+const andList = xs => xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1];
+function linkModel(F){
+  const inOrder = a => F.order.includes(a) && a !== ZERO;
+  const ties = F.ties.filter(t => inOrder(t.ends[0]) && inOrder(t.ends[1]));
+  const out = {}, MV = {};
+  F.vias.forEach(v => {
+    const V = F.via[v], ws = V.wallets.filter(inOrder).sort(), k = ws.join(",");
+    const o = out[k] = out[k] || {k, ids: [], wallets: ws, parts: []};
+    o.ids.push(v);
+    V.roles.forEach(r => { const t = ROLE[r] || (V.label && !V.label.includes("private") ? `${V.label} deposit` : "exchange deposit"); if (!o.parts.includes(t)) o.parts.push(t); });
+  });
+  F.funders.forEach(fu => {
+    const ws = [...new Set(F.money.filter(m => m.a === fu).map(m => m.b))].filter(inOrder).sort();
+    if (ws.length) out["f:" + fu] = {k: "f:" + fu, ids: [fu], wallets: ws, parts: [], text: ws.length > 1 ? "Same first funder" : "First funder"};
+  });
+  const outs = Object.values(out);
+  outs.forEach(o => {
+    o.id = o.ids.length === 1 ? o.ids[0] : "mv:" + o.k;
+    if (o.ids.length > 1) MV[o.id] = o;
+    o.text = o.text || ("Same " + andList(o.parts));
+  });
+  const nodes = F.order.filter(a => inOrder(a) && (ties.some(t => t.ends.includes(a)) || outs.some(o => o.wallets.includes(a))));
+  const sold = t => F.pairs.some(p => p.k === t.k && p.moves.some(m => m.tone === "linked" || m.tone === "trip"));
+  // connected sets of holders, biggest first
+  const up = {}, find = a => up[a] === undefined || up[a] === a ? a : (up[a] = find(up[a])), join = (a, b) => { up[find(a)] = find(b); };
+  nodes.forEach(a => up[a] = a);
+  ties.forEach(t => join(t.ends[0], t.ends[1]));
+  outs.forEach(o => o.wallets.forEach(w => nodes.includes(w) && join(w, o.wallets[0])));
+  const sets = {};
+  nodes.forEach(a => (sets[find(a)] = sets[find(a)] || []).push(a));
+  const comps = Object.values(sets).map(ws => ({ws, ties: ties.filter(t => ws.includes(t.ends[0])), outs: outs.filter(o => ws.includes(o.wallets[0]))}))
+    .sort((x, y) => y.ws.length - x.ws.length || F.order.indexOf(x.ws[0]) - F.order.indexOf(y.ws[0]));
+  return {ties, outs, nodes, MV, sold, comps};
+}
+
+const cross = (p, q, r, t) => { const o = (a, b, c) => Math.sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)); return o(p, q, r) * o(p, q, t) < 0 && o(r, t, p) * o(r, t, q) < 0; };
+function settle(c, order){
+  const P = {}, ids = c.ws, n = ids.length, E = c.ties.map(t => [t.ends[0], t.ends[1]]);
+  order.forEach((a, i) => { const t = -Math.PI / 2 + 2 * Math.PI * i / n; P[a] = {x: n > 1 ? 120 * Math.cos(t) : 0, y: n > 1 ? 120 * Math.sin(t) : 0}; });
+  // wallets that share an outside wallet but never paid each other still sit near each other
+  c.outs.forEach(o => o.wallets.forEach((w, i) => o.wallets.slice(i + 1).forEach(v => { if (!E.some(e => e.includes(w) && e.includes(v))) E.push([w, v]); })));
+  for (let it = 0, step = 16; it < 700; it++, step *= .994){
+    const D = {}; ids.forEach(a => D[a] = {x: 0, y: 0});
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++){
+      const p = P[ids[i]], q = P[ids[j]], dx = p.x - q.x, dy = p.y - q.y, d = Math.max(1, Math.hypot(dx, dy)), f = 42000 / (d * d);
+      D[ids[i]].x += dx / d * f; D[ids[i]].y += dy / d * f; D[ids[j]].x -= dx / d * f; D[ids[j]].y -= dy / d * f;
+    }
+    E.forEach(([a, b]) => {
+      const p = P[a], q = P[b], dx = q.x - p.x, dy = q.y - p.y, d = Math.max(1, Math.hypot(dx, dy)), f = (d - 160) * .12;
+      D[a].x += dx / d * f; D[a].y += dy / d * f; D[b].x -= dx / d * f; D[b].y -= dy / d * f;
+    });
+    ids.forEach(a => { const m = D[a], l = Math.hypot(m.x, m.y) || 1, st = Math.min(step, l); P[a].x += m.x / l * st - P[a].x * .002; P[a].y += m.y / l * st - P[a].y * .002; });
+  }
+  let x = 0;
+  const T = c.ties.map(t => t.ends);
+  T.forEach((e, i) => T.slice(i + 1).forEach(g => { if (!e.some(a => g.includes(a)) && cross(P[e[0]], P[e[1]], P[g[0]], P[g[1]])) x++; }));
+  return {P, x};
+}
+/* Lay out one set of wallets: try several starting orders, keep the one with
+   the fewest crossing lines, then turn it so it is wide rather than tall.
+   Outside wallets are placed afterwards, just beside the wallets they serve. */
+function layout(c){
+  const n = c.ws.length, tries = [];
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < (n > 3 ? 24 : 1); k++){
+    const order = k ? c.ws.slice().sort(() => rnd() - .5) : c.ws.slice();
+    tries.push(settle(c, order));
+  }
+  const P = tries.reduce((b, t) => t.x < b.x ? t : b).P, ids = c.ws;
+  let sxx = 0, syy = 0, sxy = 0;
+  ids.forEach(a => { sxx += P[a].x ** 2; syy += P[a].y ** 2; sxy += P[a].x * P[a].y; });
+  const th = -.5 * Math.atan2(2 * sxy, sxx - syy), cs = Math.cos(th), sn = Math.sin(th);
+  ids.forEach(a => { const {x, y} = P[a]; P[a] = {x: x * cs - y * sn, y: x * sn + y * cs}; });
+  if (n > 1 && P[ids[0]].x > P[ids[n - 1]].x) ids.forEach(a => P[a].x = -P[a].x);
+  // no two wallets closer than room for both dots and a gap: push apart until clear
+  for (let it = 0, moved = true; moved && it < 200; it++){
+    moved = false;
+    ids.forEach((a, i) => ids.slice(i + 1).forEach(b => {
+      const dx = P[b].x - P[a].x, dy = P[b].y - P[a].y, d = Math.hypot(dx, dy);
+      if (d < 64){ const ux = d > .01 ? dx / d : 1, uy = d > .01 ? dy / d : 0, m = (64 - d) / 2 + .5;
+        P[a].x -= ux * m; P[a].y -= uy * m; P[b].x += ux * m; P[b].y += uy * m; moved = true; }
+    }));
+  }
+  const cx = ids.reduce((s, a) => s + P[a].x, 0) / n, cy = ids.reduce((s, a) => s + P[a].y, 0) / n;
+  // Each diamond goes where its short lines cross nothing, clear of every wallet,
+  // every other diamond and every payment label, with room for its own label on
+  // the side facing away from the wallets it serves. Candidates ring the wallets'
+  // midpoint, near ones first; the old rule (one side of a pair, or out from the
+  // middle) is kept among them.
+  const placed = [], mids = c.ties.map(t => ({x: (P[t.ends[0]].x + P[t.ends[1]].x) / 2, y: (P[t.ends[0]].y + P[t.ends[1]].y) / 2}));
+  c.outs.forEach(o => {
+    const ps = o.wallets.map(w => P[w]), mx = ps.reduce((s, p) => s + p.x, 0) / ps.length, my = ps.reduce((s, p) => s + p.y, 0) / ps.length;
+    let dirs;
+    if (ps.length === 2){ const ux = -(ps[1].y - ps[0].y), uy = ps[1].x - ps[0].x, l = Math.hypot(ux, uy) || 1; dirs = [[ux / l, uy / l], [-ux / l, -uy / l]]; }
+    else { const ux = mx - cx, uy = my - cy, l = Math.hypot(ux, uy); dirs = l < 1 ? [[0, 1], [0, -1]] : [[ux / l, uy / l], [-ux / l, -uy / l]]; }
+    for (let k = 0; k < 16; k++) dirs.push([Math.cos(k * Math.PI / 8), Math.sin(k * Math.PI / 8)]);
+    const far = Math.max(...ps.map(p => Math.hypot(p.x - mx, p.y - my)));
+    const close = (d, r) => d < r ? (r - d) * 60 : 0;
+    const score = q => {
+      let bad = 0;
+      o.wallets.forEach(w => c.ties.forEach(t => { if (!t.ends.includes(w) && cross(q, P[w], P[t.ends[0]], P[t.ends[1]])) bad++; }));
+      // where the label will sit: beyond the diamond, away from its wallets
+      const ux = q.x - mx, uy = q.y - my, ul = Math.hypot(ux, uy), u = ul < 1 ? {x: 0, y: 1} : {x: ux / ul, y: uy / ul};
+      const lab = {x: q.x + u.x * 30, y: q.y + u.y * 24};
+      let pen = 0;
+      ids.forEach(a => { pen += close(Math.hypot(P[a].x - q.x, P[a].y - q.y), 72) + close(Math.hypot(P[a].x - lab.x, P[a].y - lab.y), 84); });
+      placed.forEach(r => { pen += close(Math.hypot(r.x - q.x, r.y - q.y), 80) + close(Math.hypot(r.x - lab.x, r.y - lab.y), 70); });
+      mids.forEach(m => { pen += close(Math.hypot(m.x - q.x, m.y - q.y), 34) + close(Math.hypot(m.x - lab.x, m.y - lab.y), 46); });
+      const near = Math.min(...ids.filter(a => !o.wallets.includes(a)).map(a => Math.hypot(P[a].x - q.x, P[a].y - q.y)), 160);
+      return bad * 1000 + pen - near + Math.hypot(q.x - mx, q.y - my) * .25;
+    };
+    const cand = dirs.flatMap(([ux, uy]) => [62, 90, far + 56, far + 80].map(r => ({x: mx + ux * r, y: my + uy * r})));
+    const ranked = cand.map(q => ({q, s: score(q)})).sort((x, y) => x.s - y.s).map(r => r.q);
+    P[o.id] = ranked[0];
+    placed.push(P[o.id]);
+    (c.spots = c.spots || {})[o.id] = {ranked, mx, my, far};
+  });
+  return P;
+}
+
+/* Every label in the figure is placed by one rule: it goes in the first spot
+   where its box touches no wallet, no diamond and no label already placed.
+   Spots are tried nearest first; if none is free the label moves further out,
+   and the figure grows to fit. Text widths are estimated a little wide, so the
+   boxes the rule checks are never smaller than the text drawn. */
+const CHW = ch => /[iljI.,:;'!|]/.test(ch) ? .3 : ch === " " || ch === "-" ? .34 : /[mwMW]/.test(ch) ? .9 : /[A-Z]/.test(ch) ? .7 : /[0-9]/.test(ch) ? .62 : ch === "…" ? 1 : .58;
+const textW = (t, size, mono, bold) => mono ? [...t].length * size * .64 : [...t].reduce((w, ch) => w + CHW(ch), 0) * size * (bold ? 1.08 : 1);
+// the box of a block of text lines, from the anchor point of its first baseline
+function textBox(x, y, ws, size, ax, gap){
+  const w = Math.max(...ws), x0 = ax === "start" ? x : ax === "end" ? x - w : x - w / 2;
+  return {x0: x0 - 3, x1: x0 + w + 3, y0: y - size * .8 - 3, y1: y + (ws.length - 1) * gap + size * .25 + 3};
+}
+const hit = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+// does segment p-q pass through box b
+function segHit(p, q, b){
+  let t0 = 0, t1 = 1;
+  const dx = q.x - p.x, dy = q.y - p.y;
+  for (const [d, lo, hi, o] of [[dx, b.x0, b.x1, p.x], [dy, b.y0, b.y1, p.y]]){
+    if (Math.abs(d) < 1e-9){ if (o < lo || o > hi) return false; continue; }
+    let a = (lo - o) / d, c = (hi - o) / d; if (a > c) [a, c] = [c, a];
+    t0 = Math.max(t0, a); t1 = Math.min(t1, c); if (t0 > t1) return false;
+  }
+  return true;
+}
+const DIRS = [...Array(16)].map((_, k) => ({x: Math.cos(k * Math.PI / 8), y: Math.sin(k * Math.PI / 8)}));
+// a block of `rows` lines set just outside a circle of radius r around p, in direction u
+function sideOf(p, u, r, rows){
+  const ax = Math.abs(u.x) > .55 ? (u.x > 0 ? "start" : "end") : "middle", x = p.x + u.x * (r + 6),
+    y = u.y > .55 ? p.y + r + 14 : u.y < -.55 ? p.y - r - 8 - (rows - 1) * 14 : p.y + 4 - (rows - 1) * 7;
+  return {x, y, ax};
+}
+const wrap = (t, n) => { const out = [""]; t.split(" ").forEach(w => { if ((out[out.length - 1] + " " + w).length > n && out[out.length - 1]) out.push(w); else out[out.length - 1] = (out[out.length - 1] + " " + w).trim(); }); return out; };
+
+/* The finished scene for one set of linked wallets: where every wallet,
+   diamond and label goes, with the box each one takes up. Pure: no drawing. */
+function linkScene(c){
+  const F = FIG, P = layout(c), boxes = [], segs = [], items = {ties: [], outs: [], ws: []};
+  const free = b => !boxes.some(o => hit(o, b));
+  const crossings = b => segs.filter(g => segHit(g.p, g.q, b)).length;
+  const holderOf = a => a === CURRENT.holder || (F.L[a] || {}).holder;
+  c.ws.forEach(a => { const r = (holderOf(a) ? 19 : 14) + 2; boxes.push({x0: P[a].x - r, x1: P[a].x + r, y0: P[a].y - r, y1: P[a].y + r, k: "w:" + a}); });
+  c.ties.forEach(t => segs.push({p: P[t.ends[0]], q: P[t.ends[1]], k: t.id}));
+  const pick = opts => opts.reduce((b, o) => o.score < b.score ? o : b);
+  // 1. payment counts, on their own line: the middle if it is free, else slid along it, else lifted off it
+  c.ties.forEach(t => {
+    const [a, b] = t.ends, p = P[a], q = P[b], n = t.n;
+    const txt = t.kind === "fund" && !t.links.length ? "first ETH" : `${n} payment${n > 1 ? "s" : ""}`, w = textW(txt, 12, false, true);
+    const len = Math.hypot(q.x - p.x, q.y - p.y) || 1, nx = -(q.y - p.y) / len, ny = (q.x - p.x) / len;
+    const opts = [];
+    [.5, .42, .58, .34, .66, .26, .74].forEach((f, i) => [0, 13, -13, 24, -24, 36, -36].forEach((o, j) => {
+      const x = p.x + (q.x - p.x) * f + nx * o, y = p.y + (q.y - p.y) * f + ny * o + 4, box = textBox(x, y, [w], 12, "middle", 0);
+      if (free(box)) opts.push({x, y, box, score: i * 3 + j * 4 + crossings(box) * 6 - (j === 0 ? 0 : 0)});
+    }));
+    let o = opts.length ? pick(opts) : null;
+    for (let out = 48; !o; out += 12){ // nothing free near the line: step further off it
+      for (const s of [1, -1]){ const x = (p.x + q.x) / 2 + nx * out * s, y = (p.y + q.y) / 2 + ny * out * s + 4, box = textBox(x, y, [w], 12, "middle", 0); if (free(box)){ o = {x, y, box}; break; } }
+    }
+    boxes.push({...o.box, k: "t:" + t.id});
+    items.ties.push({t, txt, x: o.x, y: o.y});
+  });
+  // 2. wallet names: the side away from their lines first, then all round, then further out
+  const away = a => { let x = 0, y = 0; const nb = c.ties.filter(t => t.ends.includes(a)).map(t => P[t.ends.find(e => e !== a)]).concat(c.outs.filter(o => o.wallets.includes(a)).map(o => P[o.id]));
+    nb.forEach(b => { const dx = P[a].x - b.x, dy = P[a].y - b.y, l = Math.hypot(dx, dy) || 1; x += dx / l; y += dy / l; });
+    const l = Math.hypot(x, y); return l < .3 ? {x: 0, y: 1} : {x: x / l, y: y / l}; };
+  c.ws.forEach(a => {
+    const p = P[a], holder = holderOf(a), pub = F.names[a] && F.names[a].name, name = nameOf(a, 96);
+    const ws = [textW(name, pub ? 12 : 11, !pub, false)].concat(holder ? [textW("Current holder", 11.5, false, true)] : []);
+    const u0 = away(a), r = holder ? 19 : 14;
+    let o = null;
+    for (let extra = 0; !o; extra += 10){
+      const opts = [u0, ...DIRS].map((u, i) => { const L = sideOf(p, u, r + extra, ws.length), box = textBox(L.x, L.y, ws, 12, L.ax, 14);
+        return free(box) ? {L, box, score: (i ? 4 + (1 - (u.x * u0.x + u.y * u0.y)) * 6 : 0) + crossings(box) * 8} : null; }).filter(Boolean);
+      if (opts.length) o = pick(opts);
+    }
+    boxes.push({...o.box, k: "n:" + a});
+    items.ws.push({a, p, holder, pub, name, L: o.L});
+  });
+  // 3. outside wallets (diamonds) with their labels, placed as one: the ranked spots
+  //    from the layout first, then rings further out until one is free
+  c.outs.forEach(o => {
+    const S = c.spots[o.id], lines = wrap(o.text, 20), ws = lines.map(l => textW(l, 11.5, false, false));
+    const tryAt = q => {
+      const dbox = {x0: q.x - 10, x1: q.x + 10, y0: q.y - 10, y1: q.y + 10};
+      if (!free(dbox)) return null;
+      // its short lines should not run through a wallet or a label
+      const through = o.wallets.reduce((n, w) => n + boxes.filter(b => b.k !== "w:" + w && segHit(q, P[w], b)).length, 0);
+      const ux = q.x - S.mx, uy = q.y - S.my, ul = Math.hypot(ux, uy), u0 = ul < 1 ? {x: 0, y: 1} : {x: ux / ul, y: uy / ul};
+      const opts = [u0, ...DIRS].map((u, i) => { const L = sideOf(q, u, 8, lines.length), box = textBox(L.x, L.y, ws, 11.5, L.ax, 14);
+        return free(box) && !hit(box, dbox) ? {L, box, score: (i ? 4 + (1 - (u.x * u0.x + u.y * u0.y)) * 6 : 0) + crossings(box) * 8} : null; }).filter(Boolean);
+      return opts.length ? {...pick(opts), q, dbox, through} : null;
+    };
+    let best = null;
+    S.ranked.forEach((q, i) => { const r = tryAt(q); if (r && (!best || r.through * 50 + r.score + i * 2 < best.rank)) best = {...r, rank: r.through * 50 + r.score + i * 2}; });
+    for (let ring = S.far + 110; !best; ring += 30) DIRS.forEach(u => { if (best) return; const r = tryAt({x: S.mx + u.x * ring, y: S.my + u.y * ring}); if (r) best = r; });
+    P[o.id] = best.q;
+    boxes.push({...best.dbox, k: "d:" + o.id}, {...best.box, k: "l:" + o.id});
+    o.wallets.forEach(w => segs.push({p: best.q, q: P[w], k: "d:" + o.id}));
+    items.outs.push({o, q: best.q, lines, L: best.L});
+  });
+  const all = boxes.concat(c.ws.map(a => ({x0: P[a].x, x1: P[a].x, y0: P[a].y, y1: P[a].y})));
+  const view = {x0: Math.min(...all.map(b => b.x0)) - 14, x1: Math.max(...all.map(b => b.x1)) + 14, y0: Math.min(...all.map(b => b.y0)) - 14, y1: Math.max(...all.map(b => b.y1)) + 14};
+  return {P, boxes, items, view};
+}
+
+function drawLinks(){
+  const el = $("#links"); if (!el || !FIG || !FIG.LK.nodes.length) return;
+  const F = FIG, K = F.LK;
+  const card2 = css("--card2"), muted = css("--muted"), faint = css("--faint"), mono = css("--mono"), lc = toneCol("link"), red = toneCol("linked"), ink = css("--ink");
+  const f = v => v.toFixed(1);
+  const halo = `paint-order="stroke" stroke="${card2}" stroke-width="6" stroke-linejoin="round"`;
+  el.innerHTML = K.comps.map(c => {
+    const {P, items, view} = linkScene(c), s = [];
+    items.outs.forEach(({o, q}) => o.wallets.forEach(w => s.push(`<line data-n="${esc(o.id)}" x1="${f(q.x)}" y1="${f(q.y)}" x2="${f(P[w].x)}" y2="${f(P[w].y)}" stroke="${lc}" stroke-width="1.2" stroke-opacity=".55"/>`)));
+    items.ties.forEach(({t, txt, x, y}) => {
+      const [a, b] = t.ends, p = P[a], q = P[b], col = K.sold(t) ? red : lc, w = Math.min(5, 1.6 + Math.log2(Math.max(1, t.n)) * .6);
+      s.push(`<g data-t="${t.id}"><line x1="${f(p.x)}" y1="${f(p.y)}" x2="${f(q.x)}" y2="${f(q.y)}" stroke="transparent" stroke-width="14"/><line x1="${f(p.x)}" y1="${f(p.y)}" x2="${f(q.x)}" y2="${f(q.y)}" stroke="${col}" stroke-width="${w.toFixed(1)}" stroke-linecap="round"/>`
+        + `<text x="${f(x)}" y="${f(y)}" text-anchor="middle" font-size="12" font-weight="600" fill="${col}" ${halo}>${esc(txt)}</text></g>`);
+    });
+    items.outs.forEach(({o, q, lines, L}) => {
+      s.push(`<g data-n="${esc(o.id)}" style="cursor:default"><rect x="${f(q.x - 6)}" y="${f(q.y - 6)}" width="12" height="12" rx="2.5" transform="rotate(45 ${f(q.x)} ${f(q.y)})" fill="${lc}" stroke="${card2}" stroke-width="2"/>`
+        + lines.map((l, i) => `<text x="${f(L.x)}" y="${f(L.y + i * 14)}" text-anchor="${L.ax}" font-size="11.5" fill="${lc}" ${halo}>${esc(l)}</text>`).join("") + `</g>`);
+    });
+    items.ws.forEach(({a, p, holder, pub, name, L}) => {
+      const l = F.L[a] || {}, fill = l.ofac ? css("--red") : toneCol("sale");
+      let h = `<g data-n="${a}" style="cursor:pointer">`;
+      if (holder) h += `<circle cx="${f(p.x)}" cy="${f(p.y)}" r="19" fill="none" stroke="${fill}" stroke-width="2"/>`;
+      h += `<circle cx="${f(p.x)}" cy="${f(p.y)}" r="14" fill="${fill}" stroke="${card2}" stroke-width="2"/><text x="${f(p.x)}" y="${f(p.y + 4.5)}" text-anchor="middle" font-size="${lab(a).length > 1 ? 10 : 13}" font-weight="700" fill="${css("--nodeText")}">${esc(lab(a))}</text>`;
+      h += `<text x="${f(L.x)}" y="${f(L.y)}" text-anchor="${L.ax}" font-size="${pub ? 12 : 11}" fill="${pub ? muted : faint}" ${pub ? "" : `font-family="${mono}"`} ${halo}>${esc(name)}</text>`;
+      if (holder) h += `<text x="${f(L.x)}" y="${f(L.y + 14)}" text-anchor="${L.ax}" font-size="11.5" font-weight="600" fill="${ink}" ${halo}>Current holder</text>`;
+      s.push(h + `</g>`);
+    });
+    const W = view.x1 - view.x0, H = view.y1 - view.y0;
+    return `<div class="lp"><svg viewBox="${f(view.x0)} ${f(view.y0)} ${f(W)} ${f(H)}" width="${Math.round(W)}" height="${Math.round(H)}" role="img" aria-label="Payments between ${esc(andList(c.ws.map(lab)))}">${s.join("")}</svg></div>`;
+  }).join("");
+  $("#key2").innerHTML = [`<span><i class="sw" style="background:var(--link)"></i>ETH sent between them</span>`,
+    K.ties.some(K.sold) && `<span><i class="sw" style="background:var(--linked)"></i>The NFT was also sold between them</span>`,
+    K.outs.length && `<span><i class="nd" style="background:var(--link);border-radius:2px;transform:rotate(45deg) scale(.85)"></i>Outside wallet they both used</span>`].filter(Boolean).join("");
+}
+
+function drawTimeline(){
+  const el = $("#tl"); if (!el || !FIG) return;
+  const ms = FIG.moves, n = ms.length, W0 = el.clientWidth, W = Math.max(W0, 700), any = ms.some(m => m.eth > 0), H = any ? 196 : 74;
+  const padL = 64, padR = 14, top = 22, pb = 132, lane = any ? 156 : 32;
+  const X = i => padL + (i + .5) * (W - padL - padR) / n;
+  const pr = ms.filter(m => m.eth > 0).map(m => m.eth);
+  let lo = pr.length ? Math.floor(Math.log10(Math.min(...pr))) : -1, hi = pr.length ? Math.ceil(Math.log10(Math.max(...pr))) : 1;
+  if (hi - lo < 2) { lo--; hi++; }
+  const Y = v => pb - (Math.log10(v) - lo) / (hi - lo) * (pb - top);
+  const faint = css("--faint"), sep = css("--sep"), muted = css("--muted"), card = css("--card");
+  const s = [];
+  const pow = k => k >= 3 ? `${10 ** (k - 3)}k` : k >= 0 ? `${10 ** k}` : `${(10 ** k).toFixed(-k)}`;
+  for (let k = lo; any && k <= hi; k++){
+    const y = Y(10 ** k);
+    s.push(`<line x1="${padL}" x2="${W - padR}" y1="${y}" y2="${y}" stroke="${sep}"/><text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="${k === hi ? muted : faint}">${pow(k)}${k === hi ? " ETH" : ""}</text>`);
+  }
+  s.push(`<line x1="${padL}" x2="${W - padR}" y1="${lane}" y2="${lane}" stroke="${sep}" stroke-dasharray="2 4"/><text x="${padL - 8}" y="${lane + 4}" text-anchor="end" font-size="11" fill="${faint}">unpaid</text>`);
+  let lastGap = -99, lastYear = "";
+  const years = [];
+  ms.forEach((m, i) => {
+    const y = m.date.slice(0, 4);
+    if (y !== lastYear){ if (years.length && X(i) - years[years.length - 1].x < 34) years.pop(); years.push({x: X(i), y}); }
+    lastYear = y;
+    if (!i) return;
+    const d = (m.time - ms[i - 1].time) / 86400;
+    if (d < 45) return;
+    const x = (X(i) + X(i - 1)) / 2, t = d >= 365 ? `+${(d / 365).toFixed(d < 3650 ? 1 : 0).replace(/\.0$/, "")} yr` : `+${Math.round(d / 30.4)} mo`;
+    s.push(`<line x1="${x}" x2="${x}" y1="${top - 6}" y2="${lane + 8}" stroke="${faint}" stroke-opacity=".4" stroke-dasharray="2 3"/>`);
+    if (x - lastGap > 40){ s.push(`<text x="${x}" y="${top - 10}" text-anchor="middle" font-size="10.5" fill="${faint}">${t}</text>`); lastGap = x; }
+  });
+  years.forEach(t => s.push(`<text x="${t.x}" y="${H - 8}" text-anchor="middle" font-size="11" fill="${faint}">${t.y}</text>`));
+  const priced = ms.filter(m => m.eth > 0);
+  if (priced.length > 1) s.push(`<polyline points="${priced.map(m => `${X(m.i).toFixed(1)},${Y(m.eth).toFixed(1)}`).join(" ")}" fill="none" stroke="${faint}" stroke-opacity=".5" stroke-width="1.2" stroke-linejoin="round"/>`);
+  const r = n > 60 ? 4 : 5.5;
+  ms.forEach(m => {
+    const x = X(m.i), y = m.eth > 0 ? Y(m.eth) : lane, c = toneCol(m.tone);
+    s.push(`<g data-i="${m.i}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="${Math.max(9, r + 4)}" fill="transparent"/><circle cx="${x}" cy="${y}" r="${r}" fill="${m.amount ? c : card}" stroke="${c}" stroke-width="${m.amount ? 0 : 2}"/></g>`);
+  });
+  s.push(`<rect id="brush" x="0" y="${top - 4}" width="0" height="${lane - top + 14}" fill="${css("--accent")}" fill-opacity=".1" stroke="${css("--accent")}" stroke-opacity=".5" rx="4"/>`);
+  if (WIN){ const xs = [...WIN].map(X); s.push(`<rect x="${Math.min(...xs) - 6}" y="${top - 4}" width="${Math.max(...xs) - Math.min(...xs) + 12}" height="${lane - top + 14}" fill="${css("--accent")}" fill-opacity=".08" stroke="${css("--accent")}" stroke-opacity=".4" rx="6" pointer-events="none"/>`); }
+  if (PLAY && PLAY.i >= 0){ const x = X(PLAY.i); s.push(`<line x1="${x}" x2="${x}" y1="${top - 8}" y2="${lane + 10}" stroke="${css("--accent")}" stroke-width="1.5" pointer-events="none"/>`); }
+  el.innerHTML = `<div class="tlhead"><span>${any ? "Every transfer in order, price on a log scale" : "Every transfer in order (no priced sales)"}</span><span>${WIN ? `<button type="button" id="clearwin">Clear selection</button>` : "Drag across to select a period"}</span></div><svg id="tlsvg" width="${W0}" height="${Math.round(H * W0 / W)}" viewBox="0 0 ${W} ${H}">${s.join("")}</svg>`;
+  TL = {X, n, padL, padR, W, top};
+  setPlayButton();
+}
+
+const PLAYFACE = () => PLAY && PLAY.on ? `<svg viewBox="0 0 10 10"><path d="M2 1h2v8H2zM6 1h2v8H6z" fill="currentColor"/></svg>Pause` : `<svg viewBox="0 0 10 10"><path d="M2 1L9 5L2 9Z" fill="currentColor"/></svg>Play`;
+function setPlayButton(){ const b = $("#play"); if (b){ b.innerHTML = PLAYFACE(); b.setAttribute("aria-label", PLAY && PLAY.on ? "Pause" : "Play every transfer in order"); } }
+function flowKey(){
+  const F = FIG; if (!F) return "";
+  const used = new Set(F.pairs.map(p => p.tone));
+  const look = {xfer: "radial-gradient(circle at 1.5px 1.5px,var(--xfer) 1.3px,transparent 1.6px) 0 0/5.5px 3px repeat-x", parked: "repeating-linear-gradient(90deg,var(--parked) 0 5px,transparent 5px 9px)", paid: "repeating-linear-gradient(90deg,var(--paid) 0 5px,transparent 5px 9px)"};
+  const items = ["sale", "paid", "xfer", "linked", "trip", "theft", "parked"].filter(k => used.has(k)).map(k =>
+    `<span><i class="sw" style="background:${look[k] || `var(--${k})`}"></i>${TONE_NAME[k]}</span>`);
+  if (F.LW.size) items.push(`<span><i class="sw" style="background:var(--link)"></i>Linked wallets</span>`);
+  if (Object.values(F.L).some(l => l.ofac)) items.push(`<span style="color:var(--red);font-weight:600"><i class="nd" style="background:var(--red)"></i>OFAC SDN</span>`);
+  return `<button type="button" id="play" aria-label="Play every transfer in order">${PLAYFACE()}</button>` + items.join("");
+}
+
+/* ---------- play: step through every transfer in order ---------- */
+// a paused play gives way to whatever is hovered
+const playing = () => !!(PLAY && PLAY.i >= 0 && (PLAY.on || !FOCUS));
+function stopPlay(){ if (PLAY) clearTimeout(PLAY.timer); PLAY = null; }
+/* How long each transfer stays on screen. Every transfer gets the normal pace,
+   except inside a run of back-to-back transfers between the same two wallets:
+   there the steps quicken so the whole run takes about two and a half seconds,
+   and the pace returns to normal as soon as the run ends. */
+const PACE = 700;
+function playDelay(i){
+  const ms = FIG.moves, k = ms[i].k;
+  if (!ms[i + 1] || ms[i + 1].k !== k) return PACE;
+  let a = i, b = i;
+  while (a > 0 && ms[a - 1].k === k) a--;
+  while (b < ms.length - 1 && ms[b + 1].k === k) b++;
+  const run = b - a + 1;
+  return run < 4 ? PACE : Math.max(45, Math.min(PACE, 2500 / run));
+}
+function togglePlay(){
+  if (!FIG) return;
+  if (PLAY && PLAY.on){ clearTimeout(PLAY.timer); PLAY.on = false; drawTimeline(); return; }
+  if (!PLAY || PLAY.i >= FIG.moves.length - 1) PLAY = {i: -1};
+  WIN = null; FOCUS = null; PLAY.on = true;
+  const step = () => {
+    if (!PLAY || !PLAY.on) return;
+    PLAY.i++; drawTimeline(); applyFocus();
+    if (PLAY.i >= FIG.moves.length - 1){
+      PLAY.on = false; drawTimeline();
+      PLAY.timer = setTimeout(() => { if (PLAY && !PLAY.on){ PLAY = null; drawTimeline(); applyFocus(); } }, 1800);
+      return;
+    }
+    PLAY.timer = setTimeout(step, playDelay(PLAY.i));
+  };
+  step();
+}
+
+/* ---------- what is lit, and the card that explains it ---------- */
+function lit(){
+  const F = FIG, f = FOCUS;
+  const from = ms => { const S = {n: new Set(), e: new Set(), d: new Set(), m: new Set(), l: new Set(), t: new Set()}; ms.forEach(m => { S.n.add(m.a); S.n.add(m.b); S.e.add(m.k); S.d.add(m.i); }); return S; };
+  if (playing()){ const S = from(F.moves.filter(m => m.i <= PLAY.i)), m = F.moves[PLAY.i]; const p = F.pairs.find(x => x.k === m.k); S.now = {n: new Set([m.a, m.b]), e: p && p.both ? null : m.k, d: m.i}; return S; }
+  if (f && f.t !== undefined){ const t = F.ties[f.t]; return {n: new Set(t.ends), e: new Set(F.pairs.some(p => p.k === t.k) ? [t.k] : []), d: new Set(), m: new Set(t.money), l: new Set(t.links), t: new Set([t.id])}; }
+  if (f && f.l !== undefined){ const l = F.links[f.l]; return {n: new Set(l.ends), e: new Set(), d: new Set(), m: new Set(), l: new Set([l.id])}; }
+  if (f && f.g !== undefined){
+    const c = LAY.lanes[f.g].c, S = from([]);
+    c.ws.forEach(a => S.n.add(a)); c.ties.forEach(t => S.t.add(t.id)); c.outs.forEach(o => S.n.add(o.id));
+    S.g = new Set([f.g]); return S;
+  }
+  if (f && f.n){
+    const S = from(F.moves.filter(m => m.a === f.n || m.b === f.n)); S.n.add(f.n);
+    S.g = new Set(LAY.lanes.map((o, i) => o.c.ws.includes(f.n) ? i : -1).filter(i => i >= 0));
+    const K = F.LK, mv = K && K.MV[f.n];
+    if (mv){ mv.wallets.forEach(a => S.n.add(a)); return S; }
+    if (K) K.outs.forEach(o => { if (o.wallets.includes(f.n)) S.n.add(o.id); if (o.id === f.n) o.wallets.forEach(a => S.n.add(a)); });
+    F.links.forEach(l => { if (l.ends.includes(f.n)){ S.l.add(l.id); l.ends.forEach(a => S.n.add(a)); } });
+    F.money.forEach(m => { if (m.a === f.n || m.b === f.n){ S.m.add(m.id); S.n.add(m.a); S.n.add(m.b); } });
+    F.ties.forEach(t => { if (t.ends.includes(f.n)){ S.t.add(t.id); t.ends.forEach(a => S.n.add(a)); } });
+    return S;
+  }
+  if (f && f.e){ const S = from(F.moves.filter(m => m.k === f.e)); F.ties.forEach(t => { if (t.k === f.e) S.t.add(t.id); }); return S; }
+  if (f && f.i !== undefined) return from([F.moves[f.i]]);
+  if (f && f.m !== undefined){ const m = F.money[f.m]; return {n: new Set([m.a, m.b]), e: new Set(), d: new Set(), m: new Set([m.id])}; }
+  if (WIN) return from(F.moves.filter(m => WIN.has(m.i)));
+  return null;
+}
+/* The links of what is hovered, drawn straight across the ring: ETH sent between
+   two holders (solid, with the count) and a shared outside wallet (dashed). */
+function drawHL(){
+  const g = $("#hl"); if (!g || !FIG || !LAY) return;
+  const F = FIG, K = F.LK, f = FOCUS, f1 = v => v.toFixed(1);
+  if (playing()){
+    // playing through a pair that went both ways: show only this transfer's direction
+    const m = F.moves[PLAY.i], e = (LAY.E || []).find(x => x.o.k === m.k);
+    if (e && e.o.both){
+      const c = toneCol(m.tone), w = Math.min(3.6, 2 + .8 * Math.log2(e.o.moves.length)).toFixed(1), fwd = m.a === e.a;
+      g.innerHTML = `<path d="${e.d}" fill="none" stroke="${css("--card")}" stroke-width="${+w + 4}" stroke-linecap="round"/><path d="${e.d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" ${fwd ? `marker-end="url(#ah-${m.tone})"` : `marker-start="url(#ah-${m.tone})"`}/>`;
+    } else g.innerHTML = "";
+    return;
+  }
+  let ts = [], os = [];
+  if (f && f.g !== undefined && LAY.lanes[f.g]){ ts = LAY.lanes[f.g].c.ties; os = LAY.lanes[f.g].c.outs.map(o => ({o, ws: o.wallets})); }
+  else if (f && f.t !== undefined && K.ties.includes(F.ties[f.t])) ts = [F.ties[f.t]];
+  else if (f && f.n && LAY[f.n] && F.order.includes(f.n)){
+    ts = K.ties.filter(t => t.ends.includes(f.n));
+    os = K.outs.filter(o => o.wallets.includes(f.n)).map(o => ({o, ws: [f.n, ...o.wallets.filter(w => w !== f.n)]}));
+  }
+  const lc = toneCol("link"), card = css("--card"), out = [];
+  const curve = (a, b) => {
+    const p = LAY[a], q = LAY[b]; if (!p || !q) return null;
+    const {c1, c2} = bez(a, b), cut = (u, c, r) => { const dx = c.x - u.x, dy = c.y - u.y, l = Math.hypot(dx, dy) || 1; return {x: u.x + dx / l * r, y: u.y + dy / l * r}; };
+    const s0 = cut(p, c1, nodeR(a) + 4), t0 = cut(q, c2, nodeR(b) + 4);
+    return {d: `M${f1(s0.x)} ${f1(s0.y)} C${f1(c1.x)} ${f1(c1.y)} ${f1(c2.x)} ${f1(c2.y)} ${f1(t0.x)} ${f1(t0.y)}`, mx: (s0.x + 3 * c1.x + 3 * c2.x + t0.x) / 8, my: (s0.y + 3 * c1.y + 3 * c2.y + t0.y) / 8};
+  };
+  os.forEach(({o, ws}) => ws.slice(1).forEach(w => {
+    if (ts.some(t => t.ends.includes(ws[0]) && t.ends.includes(w))) return;
+    const c = curve(ws[0], w); if (!c) return;
+    out.push(`<path d="${c.d}" fill="none" stroke="${card}" stroke-width="6" stroke-linecap="round"/><path d="${c.d}" fill="none" stroke="${lc}" stroke-width="2" stroke-dasharray="5 5" stroke-linecap="round"/>`);
+  }));
+  ts.forEach(t => {
+    const c = curve(t.ends[0], t.ends[1]); if (!c) return;
+    const txt = t.kind === "fund" && !t.links.length ? "first ETH" : `${t.n} payment${t.n > 1 ? "s" : ""}`;
+    out.push(`<path d="${c.d}" fill="none" stroke="${card}" stroke-width="7" stroke-linecap="round"/><path d="${c.d}" fill="none" stroke="${lc}" stroke-width="${Math.min(4, 2 + Math.log2(Math.max(1, t.n)) * .4).toFixed(1)}" stroke-linecap="round"/>`
+      + `<text x="${f1(c.mx)}" y="${f1(c.my + 4)}" text-anchor="middle" font-size="11.5" font-weight="600" fill="${lc}" paint-order="stroke" stroke="${card}" stroke-width="5" stroke-linejoin="round">${esc(txt)}</text>`);
+  });
+  g.innerHTML = out.join("");
+}
+const SEL = "#fig [data-g],#fig [data-n],#fig [data-e],#fig [data-i],#fig [data-m],#fig [data-l],#fig [data-t],#fig2 [data-n],#fig2 [data-t]";
+function applyFocus(){
+  if (!FIG) return;
+  const S = lit();
+  document.querySelectorAll(SEL).forEach(el => {
+    const d = el.dataset;
+    const on = !S || (d.g !== undefined ? (S.g || new Set()).has(+d.g) : d.n !== undefined ? S.n.has(d.n) : d.e !== undefined ? S.e.has(d.e) : d.i !== undefined ? S.d.has(+d.i) : d.m !== undefined ? S.m.has(+d.m) : d.l !== undefined ? (S.l || new Set()).has(+d.l) : (S.t || new Set()).has(+d.t));
+    el.classList.toggle("dim", !on);
+    const now = S && S.now;
+    el.classList.toggle("past", !!(now && on && el.closest("#fig") && !(d.n !== undefined ? now.n.has(d.n) : d.e !== undefined ? d.e === now.e : d.i !== undefined ? +d.i === now.d : false)));
+  });
+  drawHL();
+  const two = !!(FOCUS && FOCUS.src === 2), c = $(two ? "#card2" : "#card"), other = $(two ? "#card" : "#card2"), html = cardHTML();
+  if (other){ other.hidden = true; other.innerHTML = ""; }
+  if (!c) return;
+  c.hidden = !html; c.innerHTML = html || "";
+  if (!two){ c.classList.add("right"); return; } // always top right, wherever the pointer is
+  c.style.left = c.style.top = "";
+  const bx = FOCUS.box;
+  if (html && bx && innerWidth > 700){
+    // next to what is hovered: under it, or over it near the bottom
+    const w = c.offsetWidth, h = c.offsetHeight;
+    c.style.left = Math.max(0, Math.min(bx.w - w, bx.x - w / 2)) + "px";
+    c.style.top = (bx.bottom + 10 + h > bx.h + 40 && bx.top - 10 - h > 0 ? bx.top - 10 - h : bx.bottom + 10) + "px";
+  }
+}
+const row = (tone, text) => `<div class="r"><i style="background:${toneCol(tone)}"></i><span>${text}</span></div>`;
+const paidText = m => m.price ? `<b>${esc(m.price)}</b>` : m.tone === "linked" || m.tone === "paid" ? "price unknown" : "no payment";
+function cardHTML(){
+  const F = FIG, f = FOCUS, K = F.LK;
+  if (playing()){
+    const m = F.moves[PLAY.i];
+    return `<h4>${esc(lab(m.a))} → ${esc(lab(m.b))}</h4><div class="s">${esc(m.date)} · ${PLAY.i + 1} of ${F.moves.length}</div>${row(m.tone, `${esc(TONE_NAME[m.tone] || "")} · ${paidText(m)}`)}`;
+  }
+  if (f && f.g !== undefined){
+    const c = LAY.lanes[f.g].c;
+    return `<h4>Linked wallets</h4><div class="s">${esc(andList(c.ws.map(lab)))}</div>`
+      + c.ties.map(t => row("link", `<b>${esc(lab(t.ends[0]))} – ${esc(lab(t.ends[1]))}</b> · ${t.kind === "fund" && !t.links.length ? "first ETH" : `${t.n} payment${t.n > 1 ? "s" : ""}`}`)).join("")
+      + c.outs.map(o => row("link", `<b>${esc(andList(o.wallets.map(lab)))}</b> · ${esc(o.text.toLowerCase())}`)).join("")
+      + `<div class="d">Shown in full under Linked wallets</div>`;
+  }
+  if (f && f.n && K && K.MV[f.n]){
+    const o = K.MV[f.n];
+    return `<h4>${o.ids.length} outside wallets</h4><div class="s">Used by ${esc(andList(o.wallets.map(lab)))}</div>${o.ids.map(id => row("link", `<b>${esc(F.via[id].members ? F.via[id].label : viaName(id))}</b> · ${esc(F.via[id].roles.join(", "))}`)).join("")}`;
+  }
+  if (f && f.n){
+    const a = f.n, l = F.L[a] || {}, g = F.group[a];
+    const sub = [a === ZERO && "mint", (a === CURRENT.holder || l.holder) && "current holder", l.ofac && `<b style="color:var(--red)">OFAC SDN · ${esc(l.ofac.split(" · ")[0])}</b>`,
+      g && `linked with ${g.members.filter(x => x !== a).map(lab).join(", ")}`, l.kind === "funder" && "funding source"].filter(Boolean);
+    const rows = F.pairs.filter(p => p.ends.includes(a)).sort((p, q) => p.moves[0].time - q.moves[0].time).map(p => {
+      const o = p.ends.find(x => x !== a), out = p.moves.some(m => m.a === a), inn = p.moves.some(m => m.b === a);
+      const pr = range(p.moves);
+      return row(p.tone, `<b>${out && inn ? "⇄" : out ? "to" : "from"} ${esc(lab(o))}</b> · ${count(p.moves)}${pr ? ` · ${esc(pr)}` : ""} <span class="d">${esc(span(p.moves))}</span>`);
+    });
+    F.money.filter(m => m.a === a || m.b === a).forEach(m => {
+      const mine = m.a === a, o = lab(mine ? m.b : m.a);
+      rows.push(row(m.kind, m.kind === "pay" ? `<b>${mine ? "paid " + esc(o) : "paid by " + esc(o)}</b> · ${m.n > 1 ? m.n + " payments · " : ""}${esc(m.amt)} <span class="d">${esc(m.date)}</span>`
+        : `<b>${mine ? "gave " + esc(o) + " its first ETH" : "first ETH from " + esc(o)}</b> · ${esc(m.amt)} <span class="d">${esc(m.date)}</span>`));
+    });
+    F.links.filter(l => l.ends.includes(a)).forEach(l => {
+      const o = l.ends.find(x => x !== a), money = (l.into && l.outof) ? "money both ways" : l.into ? "paid into it" : "paid out of it";
+      if (l.spoke && F.via[a]) rows.push(row("link", `<b>${esc(lab(o))}</b> · ${money}`));
+      else if (l.spoke) rows.push(row("link", `<b>via ${esc(viaName(o))}</b> · ${esc([...new Set(l.items.map(x => x.what))].join("; "))}`));
+      else rows.push(row("link", `<b>linked to ${esc(lab(o))}</b> · ${esc(l.items.map(x => x.what + (x.n > 1 ? `, ${x.n} times` : "")).join("; "))}`));
+    });
+    const nm = F.names[a];
+    if (F.via[a] && !F.order.includes(a)){
+      const v = F.via[a];
+      sub.unshift(`<b>${esc(v.members ? v.label : v.label === "private wallet" ? "private wallet" : v.label + " deposit address")}</b>`, esc(v.roles.join("; ")));
+      if (v.members) sub.push(esc(v.members.slice(0, 6).map(short).join(", ") + (v.members.length > 6 ? ` +${v.members.length - 6} more` : "")));
+    }
+    if (nm && (nm.ens || nm.name)) sub.push(`<b>${esc(nm.ens || nm.name)}</b>${nm.ens && nm.opensea && nm.opensea !== nm.ens ? " · OpenSea " + esc(nm.opensea) : nm.ens ? "" : " (OpenSea name)"}`);
+    if (nm && nm.socials && nm.socials.length) sub.push(esc(nm.socials.join(", ")));
+    const more = rows.length > 9 ? `<div class="d">+${rows.length - 8} more</div>` : "";
+    const agg = a.startsWith("agg:");
+    return `<h4>${esc(agg ? F.via[a].label : F.via[a] && !F.order.includes(a) ? viaName(a) : lab(a))}${agg ? "" : ` <code>${esc(short(a))}</code>`}</h4>${sub.length ? `<div class="s">${sub.join(" · ")}</div>` : ""}${rows.slice(0, rows.length > 9 ? 8 : 9).join("")}${more}${agg ? "" : `<div class="d">Click to open on Etherscan</div>`}`;
+  }
+  if (f && f.t !== undefined){
+    const t = F.ties[f.t], [a, b] = t.ends;
+    const rows = t.money.map(id => F.money[id]).map(m => row(m.kind, m.kind === "pay"
+      ? `<b>${esc(lab(m.a))} paid ${esc(lab(m.b))}</b> · ${m.n > 1 ? m.n + " payments · " : ""}${esc(m.amt)} <span class="d">${esc(m.date)}</span>`
+      : `<b>${esc(lab(m.a))} gave ${esc(lab(m.b))} its first ETH</b> · ${esc(m.amt)} <span class="d">${esc(m.date)}</span>`));
+    t.links.forEach(id => F.links[id].items.forEach(x => rows.push(row(x.kind === "direct" ? "pay" : "link", `<b>${esc(x.what)}</b>${x.n > 1 ? ` · ${x.n} times` : ""} <span class="d">in their full ETH history</span>`))));
+    return `<h4>${esc(lab(a))} ${t.dir.size > 1 ? "⇄" : "–"} ${esc(lab(b))}</h4><div class="s">ETH between the two wallets</div>${rows.join("")}`;
+  }
+  if (f && f.l !== undefined && F.links[f.l].spoke){
+    const l = F.links[f.l], [v, w] = l.ends;
+    return `<h4>${esc(lab(w))} ${l.into && !l.outof ? "→" : l.outof && !l.into ? "←" : "⇄"} ${esc(viaName(v))}</h4><div class="s">${esc(F.via[v].roles.join("; "))}</div>${row("link", esc([...new Set(l.items.map(x => x.what))].join("; ")))}<div class="d">${esc(short(v))} · also connected to ${esc(F.via[v].wallets.filter(x => x !== w).map(lab).join(", "))}</div>`;
+  }
+  if (f && f.l !== undefined){
+    const l = F.links[f.l], [a, b] = l.ends;
+    const rows = l.items.map(x => row("link", `<b>${esc(x.what)}</b>${x.n > 1 ? ` · ${x.n} times` : ""}${x.via ? ` <span class="d">via ${esc(x.via_label && x.via_label !== "private wallet" ? x.via_label : short(x.via))}${x.note ? " (" + esc(x.note) + ")" : ""}</span>` : ""} <span class="d">${esc(x.strength)}</span>`));
+    return `<h4>${esc(lab(a))} – ${esc(lab(b))}</h4><div class="s">Linked in their ETH history</div>${rows.join("")}`;
+  }
+  if (f && f.e){
+    const p = F.pairs.find(x => x.k === f.e), [a, b] = p.ends, pr = range(p.moves);
+    const list = p.moves.slice(0, 6).map(m => row(m.tone, `${esc(m.date)} · ${esc(lab(m.a))} → ${esc(lab(m.b))} · ${paidText(m)}`));
+    return `<h4>${esc(lab(a))} ${p.both ? "⇄" : "–"} ${esc(lab(b))}</h4><div class="s">${count(p.moves)}${pr ? " · " + esc(pr) : ""} · ${esc(TONE_NAME[p.tone])}</div>${list.join("")}${p.moves.length > 6 ? `<div class="d">+${p.moves.length - 6} more</div>` : ""}`;
+  }
+  if (f && f.i !== undefined){
+    const m = F.moves[f.i];
+    return `<h4>${esc(lab(m.a))} → ${esc(lab(m.b))}</h4><div class="s">${esc(m.date)} · ${esc(TONE_NAME[m.tone] || "")}</div>${row(m.tone, paidText(m))}<div class="d">Click to open the transaction</div>`;
+  }
+  if (f && f.m !== undefined){
+    const m = F.money[f.m];
+    return `<h4>${esc(lab(m.a))} → ${esc(lab(m.b))}</h4><div class="s">${esc(TONE_NAME[m.kind])} · ${esc(m.date)}</div>${row(m.kind, `<b>${esc(m.amt)}</b>${m.n > 1 ? ` in ${m.n} payments` : ""}`)}`;
+  }
+  if (WIN){
+    const ms = F.moves.filter(m => WIN.has(m.i)), pr = range(ms), who = [...new Set(ms.flatMap(m => [m.a, m.b]))].map(lab);
+    return `<h4>${esc(span(ms))}</h4><div class="s">${count(ms)}${pr ? " · " + esc(pr) : ""}</div>${row("sale", "wallets " + esc(who.join(", ")))}`;
+  }
+  return "";
+}
+
+function drawFlow(){
+  if (!$("#flow") || !FIG) return;
+  $("#key").innerHTML = flowKey();
+  drawRing(); drawLinks(); drawTimeline(); applyFocus();
+}
+
+// pointer position in the drawing's own units, measured on screen so page scaling cannot throw it off
+function svgPoint(e, svg){ const b = svg.getBoundingClientRect(), k = svg.viewBox.baseVal.width / b.width; return {x: (e.clientX - b.left) * k, y: (e.clientY - b.top) * k}; }
+const screenScale = el => { const b = el.getBoundingClientRect(); return b.width && el.viewBox ? el.viewBox.baseVal.width / b.width : 1; };
+document.addEventListener("pointerover", e => {
+  if (PT || !FIG || (PLAY && PLAY.on)) return;
+  const t = e.target.closest(SEL);
+  if (!t) return;
+  const d = t.dataset;
+  FOCUS = d.g !== undefined ? {g: +d.g} : d.n !== undefined ? {n: d.n} : d.e !== undefined ? {e: d.e} : d.i !== undefined ? {i: +d.i} : d.l !== undefined ? {l: +d.l} : d.t !== undefined ? {t: +d.t} : {m: +d.m};
+  const w2 = t.closest("#flow2");
+  if (w2){ const a = t.getBoundingClientRect(), b = w2.getBoundingClientRect(), z = b.width / w2.offsetWidth || 1; FOCUS.src = 2; FOCUS.box = {x: (a.left - b.left + a.width / 2) / z, top: (a.top - b.top) / z, bottom: (a.bottom - b.top) / z, w: b.width / z, h: b.height / z}; }
+  applyFocus();
+});
+document.addEventListener("pointerout", e => {
+  if (PT || !FOCUS || PLAY) return;
+  const t = e.target.closest(SEL);
+  if (t && !t.contains(e.relatedTarget)){ FOCUS = null; applyFocus(); }
+});
+document.addEventListener("pointerdown", e => {
+  if (!FIG) return;
+  const ring = e.target.closest("#ring"), tl = e.target.closest("#tlsvg");
+  if (ring){
+    const n = e.target.closest("[data-n]");
+    PT = {kind: n ? "node" : "pan", a: n && n.dataset.n, x0: e.clientX, y0: e.clientY, moved: 0, v: {...VIEW}, p: n ? {x: LAY[n.dataset.n].x, y: LAY[n.dataset.n].y} : null};
+    ring.setPointerCapture(e.pointerId); e.preventDefault();
+  } else if (tl){
+    const d = e.target.closest("[data-i]");
+    stopPlay();
+    PT = {kind: d ? "dot" : "brush", i: d && +d.dataset.i, x0: e.clientX, moved: 0, sx: svgPoint(e, tl).x};
+    tl.setPointerCapture(e.pointerId); e.preventDefault();
+  }
+});
+/* A click captures the pointer on the whole drawing (and opening Etherscan takes
+   the window away), so the "left this item" event can go missing. Whenever the
+   pointer is over nothing that lights up, let go of the highlight. */
+document.addEventListener("pointermove", e => {
+  if (PT || !FOCUS || (PLAY && PLAY.on)) return;
+  if (!e.target.closest || !e.target.closest(SEL)){ FOCUS = null; applyFocus(); }
+});
+document.addEventListener("pointermove", e => {
+  if (!PT) return;
+  const dx = e.clientX - PT.x0, dy = e.clientY - (PT.y0 || 0);
+  PT.moved = Math.max(PT.moved, Math.abs(dx) + Math.abs(PT.y0 === undefined ? 0 : dy));
+  if (PT.kind === "node" && PT.moved > 3){
+    POS[PT.a] = {x: PT.p.x + dx * LAY.scale / VIEW.k, y: PT.p.y + dy * LAY.scale / VIEW.k};
+    FOCUS = {n: PT.a}; drawRing(); applyFocus();
+  } else if (PT.kind === "pan" && PT.moved > 3){
+    VIEW.x = PT.v.x + dx * LAY.scale; VIEW.y = PT.v.y + dy * LAY.scale;
+    const vp = $("#vp"); if (vp) vp.setAttribute("transform", `translate(${VIEW.x} ${VIEW.y}) translate(${LAY.cx} ${LAY.cy}) scale(${VIEW.k}) translate(${-LAY.cx} ${-LAY.cy})`);
+  } else if (PT.kind === "brush"){
+    const x = svgPoint(e, $("#tlsvg")).x, b = $("#brush");
+    if (b){ b.setAttribute("x", Math.min(x, PT.sx)); b.setAttribute("width", Math.abs(x - PT.sx)); }
+  }
+});
+document.addEventListener("pointerup", e => {
+  if (!PT) return;
+  const p = PT; PT = null;
+  if (p.kind === "node" && p.moved <= 3 && p.a !== ZERO && !p.a.startsWith("agg:")) window.open("https://etherscan.io/address/" + p.a, "_blank", "noopener");
+  if (p.kind === "dot" && p.moved <= 3) window.open("https://etherscan.io/tx/" + FIG.moves[p.i].tx, "_blank", "noopener");
+  if (p.kind === "brush"){
+    const x = svgPoint(e, $("#tlsvg")).x, x0 = Math.min(x, p.sx), x1 = Math.max(x, p.sx);
+    const sel = FIG.moves.filter(m => TL.X(m.i) >= x0 && TL.X(m.i) <= x1).map(m => m.i);
+    WIN = x1 - x0 > 6 && sel.length ? new Set(sel) : null;
+    FOCUS = null; drawTimeline(); applyFocus();
+  }
+  if (p.kind === "node" || p.kind === "pan"){ if (!e.target.closest || !e.target.closest("#fig [data-n]")) FOCUS = null; applyFocus(); }
+});
+document.addEventListener("click", e => {
+  const z = e.target.closest("[data-z]");
+  if (z){
+    const d = +z.dataset.z;
+    if (!d){ VIEW = {k: 1, x: 0, y: 0}; POS = {}; } else VIEW.k = Math.max(.5, Math.min(4, VIEW.k * (d > 0 ? 1.3 : 1 / 1.3)));
+    drawRing(); applyFocus(); return;
+  }
+  if (e.target.closest("#play")){ togglePlay(); return; }
+  // a click on empty space in a figure clears what is highlighted or selected
+  if (e.target.closest("#fig,#fig2") && !e.target.closest(SEL + ",button,a,#tlsvg") && (FOCUS || WIN)){ FOCUS = null; WIN = null; drawTimeline(); applyFocus(); return; }
+  if (e.target.closest("#clearwin")){ WIN = null; drawTimeline(); applyFocus(); }
+  const n = e.target.closest("#fig2 [data-n]"), a = n && n.dataset.n;
+  if (a && a !== ZERO && a !== "burn" && !a.includes(":")) window.open("https://etherscan.io/address/" + a, "_blank", "noopener");
+});
+document.addEventListener("wheel", e => {
+  if (!e.ctrlKey && !e.metaKey) return;
+  if (!e.target.closest("#ring")) return;
+  e.preventDefault();
+  VIEW.k = Math.max(.5, Math.min(4, VIEW.k * Math.exp(-e.deltaY * .01)));
+  drawRing(); applyFocus();
+}, {passive: false});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && (WIN || FOCUS || PLAY)){ stopPlay(); WIN = null; FOCUS = null; drawTimeline(); applyFocus(); } });
+
+/* ---------- the checks ---------- */
+const MARK = {flag: "!", pass: "✓", info: "", na: "–"};
+const MEAN = {flag: "counts against", pass: "clear", info: "context", na: "not checked"};
+const WHO = "Who the wallets are";
+// letters in ownership order: A … Z, then AA …
+const letterKey = x => x[0] === "~" ? 1e6 : x.length * 100 + x.charCodeAt(0) * 1 + (x.length > 1 ? x.charCodeAt(1) / 1000 : 0);
+function whoHTML(t){
+  const tidy = x => x.replace(/^Funded (by )?/, "").replace(/(\d+\.\d{4,})(?= ETH)/g, m => num(+m));
+  const rows = t.rows.map(r => {
+    const id = r.name.split(" ")[0], letter = /^[A-Z]{1,2}$/.test(id), cur = r.name.includes("current holder"), tags = r.tags && r.tags.length ? r.tags : [r.observed];
+    const pub = tags[0] && tags[0] !== "No public name" ? tags[0] : "", fund = tags.slice(1).map(tidy).join("; ");
+    const l = r.links[0];
+    return {id: letter ? id : "~" + id, html: `<div><span class="id ${cur ? "cur" : ""} ${letter ? "" : "other"}">${letter ? `<i>${esc(id)}</i>` : "<i></i><small>Other wallet</small>"}${cur ? "<small>Current holder</small>" : ""}</span>`
+      + `<span class="${pub ? "" : "no"}" title="${esc(pub)}">${pub ? esc(pub) : "No public name"}</span>`
+      + `<span class="fd" title="${esc(fund)}">${fund ? esc(fund) : `<span class="no">not found</span>`}</span>`
+      + (l ? `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.text.split(" · ").pop())} ↗</a>` : "<span></span>") + `</div>`};
+  }).sort((a, b) => letterKey(a.id) - letterKey(b.id));
+  return `<div class="who"><div><span>Wallet</span><span>Public name</span><span>First ETH from</span><span style="text-align:right">Address</span></div>${rows.map(r => r.html).join("")}</div>`;
+}
+function tableHTML(t, light){
+  if (t.title === WHO) return whoHTML(t);
+  if (/^Exchanges more than one holder used/.test(t.title || "")) t = {...t, rows: t.rows.map(r => /^[A-Z]{1,2}(, [A-Z]{1,2})*$/.test(r.observed) ? {...r, observed: r.observed.split(", ").sort((a, b) => letterKey(a) - letterKey(b)).join(", ")} : r)};
+  return `<div class="tab">${t.rows.filter(r => r.name !== "Linked by").map(r => {
+    const val = r.tags && r.tags.length > 1 ? `<div class="vals">${r.tags.map(x => `<div>${esc(x)}</div>`).join("")}</div>` : esc(r.observed);
+    const links = r.links.length ? `<span class="links">${r.links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.text)} ↗</a>`).join("")}</span>` : "";
+    return `<div class="tr"><span>${esc(r.name)}</span><span>${val}${links}</span><span class="mk ${r.result === "flag" ? "mk-flag-" + light : "mk-" + r.result}" title="${MEAN[r.result]}">${MARK[r.result]}</span></div>`;
+  }).join("")}</div>`;
+}
+
+// the holders' links are drawn in Linked wallets, so the table is left out here
+const shown = sec => ({...sec, tables: sec.tables.filter(t => t.title !== "How the holders are connected")});
+// a check that found nothing: one row, opened for its evidence
+function quietHTML(sec){
+  sec = shown(sec);
+  const ts = [...sec.tables].sort((a, b) => (a.title === WHO) - (b.title === WHO)), who = ts.some(t => t.title === WHO);
+  const groups = ts.map(t => `<div class="grp ${t.title === WHO ? "wide" : ""}">${t.title ? `<h5>${esc(t.title)}</h5>` : ""}${tableHTML(t, sec.light)}</div>`);
+  const notes = sec.points.map(p => `<li>${esc(p)}</li>`).concat(sec.limits.map(x => `<li class="lim">Not covered: ${esc(x)}</li>`));
+  return `<details class="q" id="s-${sec.key}"><summary><span class="dot d-${sec.light}"></span><span><b>${esc(sec.title)}</b><small>${esc(sec.finding)}</small></span><em class="c-${sec.light}">${esc(sec.word)}</em></summary>
+    <div class="qbody">${groups.length ? `<div class="groups ${groups.length === 1 ? "one" : who ? "three" : ""}">${groups.join("")}</div>` : ""}${notes.length ? `<ul class="notes">${notes.join("")}</ul>` : ""}</div></details>`;
+}
+
+function sectionHTML(sec){
+  sec = shown(sec);
+  const ts = [...sec.tables].sort((a, b) => (a.title === WHO) - (b.title === WHO)), who = ts.some(t => t.title === WHO);
+  const groups = ts.map(t => `<div class="grp ${t.title === "Sanctions match" ? "alert" : ""} ${!t.title || t.blocks.length || t.title === WHO ? "wide" : ""}">${t.title ? `<h5>${esc(t.title)}</h5>` : ""}${t.blocks.length ? `<div class="led">${t.blocks.map(blockHTML).join("")}</div>` : ""}${tableHTML(t, sec.light)}</div>`);
+  const tags = (sec.tables.flatMap(t => t.rows).find(r => r.name === "Linked by") || {}).tags || [];
+  const body = groups.length ? `<div class="groups ${groups.length === 1 ? "one" : who ? "three" : ""}">${groups.join("")}</div>` : "";
+  const notes = sec.points.map(p => `<li>${esc(p)}</li>`).concat(sec.limits.map(x => `<li class="lim">Not covered: ${esc(x)}</li>`));
+  const open = sec.light === "red" || sec.light === "yellow";
+  const evidence = !body ? "" : open ? `<div class="body">${body}</div>` : `<details class="more"><summary>Evidence</summary><div class="inner">${body}</div></details>`;
+  const more = notes.length ? `<details class="more"><summary>Notes</summary><ul class="notes">${notes.join("")}</ul></details>` : "";
+  return `<section class="card check" id="s-${sec.key}">
+    <div class="chead"><span class="dot d-${sec.light}"></span><h3>${esc(sec.title)}</h3><span class="pill p-${sec.light}">${esc(sec.word)}</span></div>
+    <div class="ask">${esc(sec.ask)}</div>
+    <p class="finding">${esc(sec.finding)}</p>
+    ${tags.length && open ? `<div class="tags hot ftags">${tags.map(x => `<span>${esc(x)}</span>`).join("")}</div>` : ""}
+    ${evidence}${more}
+  </section>`;
+}
+
+const HOW = `<div class="how"><dl>
+<dt>Trading anomalies</dt><dd>Each sale is tested for a tie between buyer and seller: payments between them, a shared funder, repeat trades, round trips. Red when linked sales set the latest price, make up most sales, or come just before an outside buyer: the pattern of wash trading.</dd>
+<dt>Holder screening</dt><dd>Every holder is screened against the OFAC sanctions list through the Chainalysis oracle. The current holder's age and first funding are read.</dd>
+<dt>Theft</dt><dd>A transfer fits the theft pattern when the holder was not paid, did not submit it, and the NFT was resold within three days. OpenSea's stolen-item block is read.</dd>
+<dt>Authenticity</dt><dd>The contract is compared with a reference list of major collections. Lookalike names are checked against OpenSea verification.</dd>
+<dt>Provenance</dt><dd>Every transfer since mint, with prices decoded from the marketplace's own settlement events.</dd>
+<dt>Contract controls</dt><dd>Verified source code is searched for functions that change the artwork or block transfers, and for who holds them.</dd>
+<dt>Media storage</dt><dd>Metadata and media links are classified as on-chain, IPFS, Arweave or ordinary website, and each is fetched once.</dd>
+<dt>Wider search</dt><dd>If the first pass finds a risk indicator, every holder's full ETH history is read for direct payments, shared funders or exits, and shared exchange deposit addresses (Victor 2020; La Morgia et al. 2023; Tošić et al. 2025).</dd>
+</dl>
+<p>The overall result is the worst light. A category that could not be assessed is grey, never green. A wallet is not a person, and a link between wallets is evidence of a connection, not proof of common ownership or intent. Accuracy is reported only from a held-out set frozen before the final changes (see <code>eval/RESULTS.md</code>).</p></div>`;
+
+const quiet = s => s.light === "green" || s.word === "Does not apply";
+
+function render(name){
+  stopPlay(); FIG = null; POS = {}; VIEW = {k: 1, x: 0, y: 0}; FOCUS = null; WIN = null;
+  const r = REPORTS[name], v = r.view;
+  CURRENT = r;
+  const coll = r.name || "Unnamed collection";
+  const snap = r.snapshot || {};
+  const rows = v.tiles.map(t => `<a class="row" href="javascript:void 0" data-go="s-${t.key}"><span class="dot d-${t.light}"></span><span><b>${esc(t.title)}</b><small>${esc(t.ask)}</small></span><em class="c-${t.light}">${esc(t.word)}</em></a>`).join("");
+  const ap = v.rows.map(b => `<tr><td>${esc(b.date)}</td><td>${esc(b.event)}</td><td>${esc(b.frm)} → ${esc(b.to)}</td><td class="${b.linked ? "red" : ""}">${esc(b.price || "—")}</td><td>${esc(b.venue || "")}</td><td>${esc(b.flags.join(", "))}</td><td><a href="https://etherscan.io/tx/${esc(b.tx)}" target="_blank" rel="noopener">${esc(short(b.tx))}</a></td></tr>`).join("");
+  const lanes = v.timeline.lanes, wallets = Object.values(lanes).filter(l => l.kind !== "mint");
+  const esc8 = v.escalation || {};
+  const widen = esc8.widened ? `<div class="widen"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg><span>${esc(esc8.text)}</span></div>` : "";
+  const fig = v.network.moves.length ? `
+  <h2>Holders and transactions</h2>
+  <p class="cap">Each wallet that held the NFT, clockwise from the top in order of ownership. Lines are transfers of the NFT; the purple track around the outside joins wallets linked through their ETH.</p>
+  <figure class="card" id="fig" style="margin:0"><div class="fighead"><div id="key" class="keyrow"></div><span class="hint">Hover to read · click to open · drag to move</span></div>
+  <div id="flow"><div id="card" hidden></div><svg id="ring" role="img" aria-label="Wallet ring: transfers of the NFT between holders"></svg>
+  <div class="zoom"><button type="button" data-z="1" aria-label="Zoom in">+</button><button type="button" data-z="-1" aria-label="Zoom out">−</button><button type="button" data-z="0" aria-label="Reset view">↺</button></div></div>
+  <div id="tl"></div></figure>
+  <div id="fig2wrap" hidden><h3 class="sub">Linked wallets</h3><p class="cap">ETH the holders sent each other, from each wallet's full history.</p>
+  <figure class="card" id="fig2" style="margin:0"><div class="fighead"><div id="key2" class="keyrow"></div></div><div id="flow2"><div id="card2" hidden></div><div id="links" class="lps"></div></div></figure></div>` : "";
+  $("#out").innerHTML = `
+  <section class="hero">
+    ${r.image ? `<img class="art" src="${esc(r.image)}" alt="" onerror="this.style.visibility='hidden'">` : `<div class="art"></div>`}
+    <div>
+      <div class="eyebrow">${esc(coll)}</div>
+      <h1>#${esc(r.token_id)}</h1>
+      <span class="pill p-${v.overall}">${esc(v.verdict)}</span>
+      <p class="lede">${esc(v.headline)}</p>
+      <div class="stats"><div><b>${v.stats.transfers}</b><span>Transfers</span></div><div><b>${v.stats.sales}</b><span>Sales</span></div><div><b>${v.stats.wallets}</b><span>Wallets</span></div>${v.stats.linked ? `<div><b class="c-red">${v.stats.linked}</b><span>Linked sales</span></div>` : ""}</div>
+    </div>
+  </section>
+  <div class="meta">Ethereum ${esc(r.standard === "ERC721" ? "ERC-721" : r.standard === "ERC1155" ? "ERC-1155" : r.standard)} · <a href="https://etherscan.io/token/${esc(r.contract)}?a=${esc(r.token_id)}" target="_blank" rel="noopener"><code>${esc(r.contract)}</code></a> · ${esc(snap.mode === "Archive" ? "Replayed from saved records" : "Live scan")} · ${esc((snap.generated || snap.latest || "").slice(0,10))}</div>
+  ${widen}
+
+  <h2>Risk categories</h2>
+  <p class="cap">Flagged categories are listed first.</p>
+  <div class="card list">${rows}</div>
+  ${fig}
+  <h2>Findings</h2>
+  <p class="cap">The result in each category and the records it is based on.</p>
+  ${v.sections.filter(s => !quiet(s)).map(sectionHTML).join("")}
+  ${v.sections.some(quiet) ? `<div class="card quiet">${v.sections.filter(quiet).map(quietHTML).join("")}</div>` : ""}
+
+  <h2>Records</h2>
+  <div class="card recs">
+    <details class="rec"><summary>All transfers <span>${v.rows.length}</span></summary><div class="inner">
+    <table class="ap"><thead><tr><th>Date</th><th>Event</th><th>Wallets</th><th>Price</th><th>Venue</th><th>Pattern</th><th>Transaction</th></tr></thead><tbody>${ap}</tbody></table></div></details>
+    <details class="rec"><summary>Wallet addresses <span>${wallets.length}</span></summary><div class="inner"><div class="wl">${wallets.map(l => `<div><b>${esc(l.label)}</b> <a href="https://etherscan.io/address/${esc(l.addr)}" target="_blank" rel="noopener">${esc(l.addr)}</a>${l.kind === "funder" ? " · funder" : ""}${l.ofac ? ` · <b style="color:var(--red)">OFAC</b>` : ""}</div>`).join("")}</div></div></details>
+    <details class="rec"><summary>How NFAX works <span></span></summary><div class="inner">${HOW}</div></details>
+  </div>
+
+  <footer>NFAX reads public Ethereum records: Etherscan, OpenSea, the Chainalysis sanctions oracle and the OFAC SDN list. A research tool for an Art Crime course, not legal or financial advice.</footer>`;
+  if (fig){
+    FIG = model(); FIG.LK = linkModel(FIG);
+    FIG.LW = new Set(FIG.LK.comps.filter(c => c.ws.length > 1).flatMap(c => c.ws));
+    $("#fig2wrap").hidden = !FIG.LK.nodes.length;
+    drawFlow();
+  }
+}
+
+const names = Object.keys(REPORTS);
+const pick = $("#pick");
+pick.innerHTML = names.map(n => `<option>${esc(n)}</option>`).join("");
+if (names.length < 2) pick.style.display = "none";
+pick.onchange = () => { render(pick.value); window.scrollTo(0, 0); };
+let saved = "dark";
+try { saved = localStorage.getItem("nfax-theme") || "dark"; } catch (e) {}
+document.documentElement.dataset.theme = saved;
+$("#theme").innerHTML = saved === "dark" ? SUN : MOON;
+$("#theme").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+/* Fill the screen: above 1360 px wide the whole page scales up together, so it
+   keeps the same proportions on a laptop, a large monitor or a projector.
+   Narrower screens use the responsive layout in the stylesheet. */
+function fitZoom(){ const z = Math.min(2.4, Math.max(1, innerWidth / 1360)); document.documentElement.style.zoom = z > 1.01 ? z.toFixed(3) : ""; }
+fitZoom();
+render(names[0]);
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { fitZoom(); drawFlow(); }, 120); });
+// In-page jumps: a "#id" link inside the embedded report would load the whole app inside itself.
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-go]");
+  if (!a) return;
+  e.preventDefault();
+  const el = document.getElementById(a.dataset.go);
+  if (el) el.scrollIntoView({behavior: "smooth"});
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+body{margin:0;background:transparent;color:#f5f5f7;font:17px/1.47 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,system-ui,sans-serif;letter-spacing:-.022em;-webkit-font-smoothing:antialiased}
+.card{background:#1c1c1e;border-radius:20px;padding:34px 34px 28px}
+.eyebrow{font-size:15px;font-weight:600;color:#a1a1a6;letter-spacing:-.01em}
+h2{margin:0 0 4px;font-size:34px;line-height:1.12;font-weight:700;letter-spacing:-.035em}
+.sub{font-size:21px;line-height:1.3;font-weight:600;letter-spacing:-.025em;color:#a1a1a6;margin:0 0 14px}
+p{margin:0;color:#a1a1a6;max-width:46em}
+.figs{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:28px 0 20px}
+.fig{background:#2c2c2e;border-radius:16px;padding:18px 20px 16px;display:flex;flex-direction:column}
+h3{margin:0;font-size:17px;font-weight:600;letter-spacing:-.02em}
+.fig p{font-size:14px;line-height:1.43;letter-spacing:-.01em;color:#a1a1a6;margin-top:auto}
+svg{display:block;width:100%;height:auto;margin:6px 0 10px}
+svg text{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,system-ui,sans-serif}
+.legend{display:flex;flex-wrap:wrap;gap:8px}
+.legend span{display:inline-flex;align-items:center;gap:7px;background:#2c2c2e;border-radius:980px;padding:5px 12px;font-size:13px;color:#a1a1a6;letter-spacing:-.005em}
+.legend i{width:14px;height:3px;border-radius:2px}
+.legend b{width:8px;height:8px;background:#da8fff;transform:rotate(45deg);border-radius:1px}
+@media(max-width:720px){.figs{grid-template-columns:1fr}.card{padding:24px 20px 22px}h2{font-size:28px}.sub{font-size:18px}body{font-size:16px}}
+</style>
+</head>
+<body>
+<div class="card">
+  <h2>Uncover hidden connections.</h2>
+  <div class="sub">Links between wallets that look unrelated</div>
+  <p>A sale is evidence of value only when the buyer and the seller are independent. NFAX places every wallet that held the NFT in order of ownership, then reads each wallet's ETH history for links between them: payments to each other, a shared funding source, the same exit wallet. Sales between linked wallets are drawn in red.</p>
+  <div class="figs">
+    <div class="fig">
+      <h3>Holders and transactions</h3>
+      <svg viewBox="0 0 460 350" role="img" aria-label="Five wallets on a ring in order of ownership. The last two sales are between wallets C, D and E, which a purple track marks as linked.">
+        <defs>
+          <marker id="g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1L10 5L0 9z" fill="#636366"/></marker>
+          <marker id="b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1L10 5L0 9z" fill="#0a84ff"/></marker>
+          <marker id="r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 1L10 5L0 9z" fill="#ff453a"/></marker>
+        </defs>
+        <g transform="translate(0 4)">
+        <!-- linked-wallet track, outside the ring -->
+        <path d="M230 322A140 140 0 0 1 108.8 112" fill="none" stroke="#da8fff" stroke-width="3" stroke-linecap="round"/>
+        <g fill="#da8fff"><circle cx="230" cy="322" r="3.5"/><circle cx="108.8" cy="252" r="3.5"/><circle cx="108.8" cy="112" r="3.5"/></g>
+        <!-- transfers along the ring -->
+        <g fill="none" stroke-width="2.5">
+          <path d="M238 64.3A118 118 0 0 1 320.8 106.6" stroke="#636366" stroke-width="1.5" marker-end="url(#g)"/>
+          <path d="M340 139.2A118 118 0 0 1 340.7 222.9" stroke="#0a84ff" marker-end="url(#b)"/>
+          <path d="M322 255.8A118 118 0 0 1 249.9 298.3" stroke="#0a84ff" marker-end="url(#b)"/>
+          <path d="M212.1 298.6A118 118 0 0 1 139.2 257.4" stroke="#ff453a" marker-end="url(#r)"/>
+          <path d="M120 224.8A118 118 0 0 1 119.3 141.1" stroke="#ff453a" marker-end="url(#r)"/>
+          <path d="M144.5 129.5Q250 170 233 280.2" stroke="#ff453a" marker-end="url(#r)"/>
+        </g>
+        <text x="236" y="214" font-size="12" font-weight="600" fill="#ff453a">sold back</text>
+        <!-- wallets -->
+        <circle cx="230" cy="64" r="6" fill="#636366"/>
+        <text x="230" y="44" font-size="12" fill="#8e8e93" text-anchor="middle">Minted</text>
+        <circle cx="127.8" cy="123" r="21" fill="none" stroke="#0a84ff" stroke-width="1.5"/>
+        <g fill="#0a84ff"><circle cx="332.2" cy="123" r="15"/><circle cx="332.2" cy="241" r="15"/><circle cx="230" cy="300" r="15"/><circle cx="127.8" cy="241" r="15"/><circle cx="127.8" cy="123" r="15"/></g>
+        <g font-size="12" font-weight="700" fill="#fff" text-anchor="middle"><text x="332.2" y="127">A</text><text x="332.2" y="245">B</text><text x="230" y="304">C</text><text x="127.8" y="245">D</text><text x="127.8" y="127">E</text></g>
+        <g font-size="12" font-weight="600" text-anchor="middle"><text x="374" y="180" fill="#f5f5f7">2 ETH</text><text x="300" y="300" fill="#f5f5f7">9 ETH</text><text x="176" y="266" fill="#ff453a">40 ETH</text><text x="164" y="187" fill="#ff453a">60 ETH</text></g>
+        <text x="127.8" y="88" font-size="12" font-weight="600" fill="#f5f5f7" text-anchor="middle">Current holder</text>
+        </g>
+      </svg>
+      <p>Each wallet that held the NFT, clockwise from the mint. C, D and E are linked, so the sales at 40 and 60 ETH are not independent prices.</p>
+    </div>
+    <div class="fig">
+      <h3>Linked wallets</h3>
+      <svg viewBox="0 0 460 350" role="img" aria-label="Wallets C, D and E sent ETH to each other directly and used the same funding wallet and the same exit wallet.">
+        <g transform="translate(0 34)">
+        <!-- outside wallets they both used -->
+        <g stroke="#da8fff" stroke-width="1.5" stroke-opacity=".8"><line x1="92" y1="124" x2="152" y2="232"/><line x1="222" y1="158" x2="166" y2="232"/><line x1="238" y1="158" x2="294" y2="232"/><line x1="368" y1="124" x2="308" y2="232"/></g>
+        <g fill="#da8fff"><rect x="151" y="231" width="16" height="16" rx="2" transform="rotate(45 159 239)"/><rect x="293" y="231" width="16" height="16" rx="2" transform="rotate(45 301 239)"/></g>
+        <g font-size="12" font-weight="600" fill="#da8fff" text-anchor="middle"><text x="159" y="272">Same funding wallet</text><text x="301" y="272">Same exit wallet</text></g>
+        <!-- payments between holders; the NFT was also sold between them -->
+        <g stroke="#ff453a" stroke-width="3"><line x1="104" y1="113" x2="215" y2="143"/><line x1="245" y1="143" x2="356" y2="113"/></g>
+        <g font-size="12" font-weight="700" fill="#ff453a" text-anchor="middle"><text x="157" y="114" transform="rotate(15 157 114)">4 payments</text><text x="303" y="114" transform="rotate(-15 303 114)">2 payments</text></g>
+        <circle cx="370" cy="110" r="21" fill="none" stroke="#0a84ff" stroke-width="1.5"/>
+        <g fill="#0a84ff"><circle cx="90" cy="110" r="15"/><circle cx="230" cy="148" r="15"/><circle cx="370" cy="110" r="15"/></g>
+        <g font-size="12" font-weight="700" fill="#fff" text-anchor="middle"><text x="90" y="114">C</text><text x="230" y="152">D</text><text x="370" y="114">E</text></g>
+        <text x="370" y="74" font-size="12" font-weight="600" fill="#f5f5f7" text-anchor="middle">Current holder</text>
+        </g>
+      </svg>
+      <p>The links behind the purple track: ETH the holders sent each other directly, and outside wallets that funded or received from more than one of them.</p>
+    </div>
+  </div>
+  <div class="legend">
+    <span><i style="background:#0a84ff"></i>Sale</span>
+    <span><i style="background:#ff453a"></i>Sale between linked wallets</span>
+    <span><i style="background:#da8fff"></i>Linked wallets</span>
+    <span><b></b>Outside wallet they both used</span>
+  </div>
+</div>
+</body>
+</html>

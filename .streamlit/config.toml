@@ -1,0 +1,17 @@
+[theme]
+base="dark"
+primaryColor="#0a84ff"
+backgroundColor="#000000"
+secondaryBackgroundColor="#1c1c1e"
+textColor="#f5f5f7"
+linkColor="#2997ff"
+borderColor="#2c2c2e"
+font="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Inter, system-ui, sans-serif"
+headingFont="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', Inter, system-ui, sans-serif"
+codeFont="ui-monospace, 'SF Mono', SFMono-Regular, Menlo, monospace"
+baseRadius="12px"
+buttonRadius="full"
+[client]
+toolbarMode="minimal"
+[browser]
+gatherUsageStats=false

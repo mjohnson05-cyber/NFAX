@@ -1,4 +1,4 @@
-"""Local Ethereum address references. verify_known.py checks syntax only.
+"""Local Ethereum address references.
 Names are leads for manual confirmation. See the evidence scope in each check.
 """
 
@@ -60,7 +60,6 @@ from pathlib import Path as _Path
 
 _SDN = _json.loads((_Path(__file__).with_name("ofac.json")).read_text())
 SDN = _SDN["addresses"]
-SDN_SOURCE = _SDN["source"]
 PROGRAMS = {
     "CYBER2": "malicious cyber activity", "CYBER3": "malicious cyber activity", "CYBER4": "malicious cyber activity",
     "DPRK2": "North Korea", "DPRK3": "North Korea", "DPRK4": "North Korea",
@@ -85,4 +84,3 @@ def sdn(address):
 # scan only: as places a funding trail ends, never as links between wallets.
 _CEX = _json.loads((_Path(__file__).with_name("cex.json")).read_text())
 CEX = _CEX["addresses"]
-CEX_SOURCE = _CEX["source"]

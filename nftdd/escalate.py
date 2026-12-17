@@ -3,17 +3,15 @@ wallet's funding is read and the link search from the research literature runs
 on every holder (investigate.py). This module decides whether to widen and
 folds what the wider search finds into the checks, so it can change a light.
 
-Rules, fixed before any evaluation (archive/INTEGRATE_PLAN.md §2):
+Rules for updating the report:
 - Wash trading. A trade counts as between linked wallets when the first-pass
   signals say so, when buyer and seller sent ETH to each other directly or paid
   into the same exchange deposit address, or when it is an unpriced trade
   between a pair that traded three or more times. The existing red rule then
   applies: most trades linked, the latest priced sale linked, or an outside
   buyer right after linked trades. Unpriced trades count toward "most trades"
-  but not toward "latest", which is about the last price a buyer can see
-  (amended 2026-12-15 after Bored Ape #8398, a development case: a private
-  165 ETH deal between connected wallets has no public price). A connection only through other wallets (a shared private funder,
-  exit or intermediary, or a chain of links) can make the check yellow, never red.
+  but not toward "latest", which is about the last price a buyer can see.
+  Connections through other wallets can make the check yellow, never red.
 - Counterparty screening. A funding trail that reaches a mixer: yellow. One
   that reaches a sanctioned address: red.
 - Unauthorized transfer. The receiver-to-holder result is shown; the light
@@ -24,7 +22,6 @@ from collections import Counter, defaultdict
 
 from .chain import ZERO
 from .investigate import settled
-from .models import short
 
 DIRECT = "Direct ETH between buyer and seller"
 DEPOSIT = "Shared exchange deposit address"
@@ -51,7 +48,7 @@ def unpriced_pairs(moves):
 def indicators(r):
     """Plain reasons to widen the search, from the first pass. Empty: stop there."""
     out = []
-    w, t, s = r.section("wash"), r.section("title"), r.section("seller")
+    t, s = r.section("title"), r.section("seller")
     sales = [m for m in r.sales if m.frm != ZERO]
     linked = [m for m in sales if any(x in m.signals for x in ("Linked wallets", "Earlier funding candidate", "Later reverse payment needs explanation",
                                                                "Earlier material ETH funding from counterparty", "Repeated pair", "Same-address settlement"))]
@@ -122,7 +119,6 @@ def apply_wash(r, w):
             m.signals.append(CHAINED)
     wash.reverdict(r, w)
 
-    # the evidence behind the verdict, as rows of the check's tables
     G = "How the holders are connected"
     for k, xs in sorted(by_pair.items(), key=lambda kv: (-any(x["strength"] == "strong" for x in kv[1]), -sum(x["n"] for x in kv[1])))[:40]:
         kinds = defaultdict(lambda: dict(n=0, via=[], note=""))
@@ -167,7 +163,6 @@ def apply_wash(r, w):
                group="Sales between indirectly connected wallets")
     if inv.get("merged"):
         w.add("The wider search joined groups of linked wallets that had looked separate.", evidence=[])
-    # coverage, in one plain sentence
     w.scope = (w.scope + " " if w.scope else "") + (
         f"Full ETH history read for {inv['read']} of {inv['holders']} holders"
         + (f" ({len(inv['partial'])} very active {'one' if len(inv['partial']) == 1 else 'ones'} in part)" if inv.get("partial") else "") + "."
@@ -192,7 +187,7 @@ def apply_seller(r, s):
     inv = r.investigation or {}
     if not inv.get("read"):
         return
-    names, trails, others = inv.get("names", {}), inv.get("trails", {}), inv.get("others", {})
+    names, trails = inv.get("names", {}), inv.get("trails", {})
     linked = [a for g in inv.get("groups", []) for a in g]
     people = list(dict.fromkeys([a for a in [r.owner] + linked if a] + list(names)))[:16]
     G = "Who the wallets are"
@@ -238,12 +233,6 @@ def apply_seller(r, s):
                [], group="Exchanges more than one holder used")
     if ends:
         s.add("Exchanges keep identity records, so legal process served on them could identify these wallets' owners.")
-
-
-def _day(t):
-    from .models import utc
-
-    return utc(t)[:10] if t else "date unknown"
 
 
 def summary(reasons, widened, forced, inv):

@@ -4,11 +4,11 @@ from collections import defaultdict
 from decimal import Decimal
 
 from .data import DataError
-from .events import COINS, WETH, ZERO, amount
+from .events import COINS, ZERO, amount
 from .models import fmt, short
 
 
-def account(run, a, action, start=0, end=99999999, offset=1000, sort="asc", token=None):
+def account(run, a, action, start=0, end=99999999, offset=1000, sort="asc"):
     args = dict(
         module="account",
         action=action,
@@ -18,8 +18,6 @@ def account(run, a, action, start=0, end=99999999, offset=1000, sort="asc", toke
         sort=sort,
         offset=offset,
     )
-    if token:
-        args["contractaddress"] = token
     prev = None
     for page in range(1, 11):
         rows = run.es(**args, page=page, mutable=run.head is None or end >= run.head)
@@ -54,11 +52,10 @@ def profile(run, a):
     return dict(first=min(dates, default=None), incoming=incoming, material=material)
 
 
-def evidence(run, a, b, lo, hi):
+def evidence(run, a, lo, hi):
     rows = []
     for action in ("txlist", "txlistinternal", "tokentx", "tokennfttx"):
-        token = WETH if action == "tokentx" and run.archive else None
-        for t in account(run, a, action, lo, hi, token=token):
+        for t in account(run, a, action, lo, hi):
             f = t.get("from", "").lower()
             d = t.get("to", "").lower()
             if f == d or not f or not d:
@@ -180,14 +177,14 @@ def deepen(run, r, check):
     for k in selected:
         ms = groups[k]
         a, b = ms[0].to, ms[0].frm
-        # Legacy replay files used 7,200 blocks/day. Live reads overfetch, then filter by timestamp.
-        pad = (7200 if run.archive else 9000) * 30
+        # Read a wider block range, then filter by timestamp.
+        pad = 9000 * 30
         lo, hi = max(0, ms[0].block - pad), ms[-1].block + pad
-        rows = run.attempt(check, "Pair history", lambda: evidence(run, a, b, lo, hi))
+        rows = run.attempt(check, "Pair history", lambda: evidence(run, a, lo, hi))
         if rows is None:
             continue
         other = (
-            run.attempt(check, "Second address", lambda: evidence(run, b, a, lo, hi))
+            run.attempt(check, "Second address", lambda: evidence(run, b, lo, hi))
             if run.deep
             else None
         )
@@ -239,7 +236,5 @@ def deepen(run, r, check):
                 )
     n = sum(m.checked for m in sales)
     check.scope = f"{n} of {len(sales)} eligible sales with pair and funding reads. ±30 days around trades. First 50 external and 50 internal records for initial ETH, material threshold 0.01 ETH."
-    if run.archive:
-        check.scope += " Replay pair search covers ETH and WETH."
     if n < len(sales):
         check.gap("Wallet enrichment incomplete. See individual sale rows.")

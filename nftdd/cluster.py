@@ -98,7 +98,7 @@ def service(scan, check, f, cache):
 
 
 def build(scan, r, check):
-    """Set r.clusters and tag sales between linked wallets. Returns the sales checked."""
+    """Group the wallets and tag sales between linked wallets."""
     sales = [m for m in r.sales if m.frm not in (chain.ZERO, m.to)]
     wallets = list(
         dict.fromkeys(a for m in reversed(sales) for a in (m.to, m.frm))
@@ -177,10 +177,8 @@ def build(scan, r, check):
             )
         )
     r.clusters = clusters
-    linked = 0
     for m in sales:
         if m.frm in g.parent and m.to in g.parent and g.find(m.frm) == g.find(m.to):
-            linked += 1
             if "Linked wallets" not in m.signals:
                 m.signals.append("Linked wallets")
     checked = sum(1 for a in targets if a in funders)
@@ -200,4 +198,3 @@ def build(scan, r, check):
         check.gap(
             f"{len(wallets) - len(targets)} older trading wallets not funding-checked."
         )
-    return linked

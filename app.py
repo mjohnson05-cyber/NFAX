@@ -6,7 +6,7 @@ from pathlib import Path
 import streamlit as st
 from nftdd.models import compare
 from nftdd.report import build, parse_input
-from nftdd.demos import CASES, CATEGORIES, IMAGES, demo
+from nftdd.demos import CASES, CATEGORIES, IMAGES
 from nftdd.visual import document
 
 ROOT = Path(__file__).resolve().parent
@@ -27,7 +27,6 @@ st.html("""<style>
 .hero{padding:24px 0 10px}
 .hero h1{font:700 56px/1.05 -apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.04em;margin:0 0 14px;padding:0}
 .hero p{font-size:22px;line-height:1.36;letter-spacing:-.022em;color:#a1a1a6;margin:0;max-width:34em}
-.label{font-size:15px;font-weight:600;color:#a1a1a6;letter-spacing:-.01em;margin:22px 0 -4px}
 .fine{font-size:13px;color:#6e6e73;letter-spacing:-.005em}
 [data-testid="stTextInputRootElement"]{border-radius:14px}
 [data-testid="stTextInput"] input{font-size:17px;padding:14px 16px;letter-spacing:-.02em}
@@ -35,7 +34,6 @@ st.html("""<style>
 [data-testid="stPopover"]{display:flex;justify-content:flex-end}
 [data-testid="stExpander"] details{border-radius:14px}
 @media(max-width:640px){.hero{padding-top:8px}.hero h1{font-size:40px}.hero p{font-size:19px}}
-/* case studies */
 .cs{padding:56px 0 2px}
 .cs h2{font:700 34px/1.12 -apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.035em;margin:0 0 8px;padding:0}
 .cs p{font-size:17px;line-height:1.47;letter-spacing:-.022em;color:#a1a1a6;margin:0;max-width:40em}
@@ -66,11 +64,6 @@ st.html("""<style>
 """ + FILL + "</style>")
 
 
-@st.cache_data(show_spinner=False)
-def case(name):
-    return demo(name).export()
-
-
 def art(name):
     """The NFT's artwork for a card: a picture, or a silent looping video when the
     artwork is a video (Goblintown); the first letter of its name if there is none."""
@@ -82,32 +75,27 @@ def art(name):
     return f'<div class="art">{esc(name[0])}</div>'
 
 
-def closed():
-    st.session_state["case"] = None
-
-
 def chose(name):
     st.session_state["ask"] = name
 
 
 @st.dialog("Run a report?", width="small")
 def confirm(name):
-    c, t, _ = CASES[name]
+    c, t = CASES[name]
     st.html(f'<div class="case">{art(name)}</div>')
     st.html(f'<div class="ask"><h3>{esc(name)}</h3><p><code>{esc(c)}</code> · token {t}</p></div>')
     a, b = st.columns(2)
     if a.button("Cancel", width="stretch"):
         st.rerun()
     if b.button("Run report", type="primary", width="stretch"):
-        # a fresh scan, exactly as if the address had been pasted and run
         st.session_state["pending"] = {"nft": f"{c} {t}", "network": "Live"}
-        st.session_state.update(go=True, case=None)
+        st.session_state["go"] = True
         st.session_state.pop("result", None)
         st.rerun()
 
 
 def home():
-    st.session_state.update(case=None, nft="")
+    st.session_state["nft"] = ""
     st.session_state.pop("result", None)
 
 
@@ -119,12 +107,11 @@ def keep():
 
 
 st.session_state.update(st.session_state.pop("pending", {}))
-picked = st.session_state.get("case")
 result = st.session_state.get("result")
 with st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center", wrap=False):
     st.html('<a class="nfaxlogo" href="/" aria-label="NFAX home"><i></i>NFAX</a>', width="content")
     back = st.empty()
-if not picked and not result:
+if not result:
     st.html('<div class="hero"><h1>Due diligence<br>for Ethereum NFTs.</h1>'
             "<p>A report on one NFT's ownership, sales and smart contract, built from public blockchain records. "
             "It covers seven risk categories: provenance, trading anomalies, theft, authenticity, "
@@ -137,7 +124,7 @@ user = field.text_input(
     label_visibility="collapsed",
     placeholder="Paste an OpenSea or Etherscan link, or a contract address and token ID",
 )
-run = go.button("Run report", type="primary", width="stretch", on_click=closed)
+run = go.button("Run report", type="primary", width="stretch")
 with st.expander("Options"):
     a, b = st.columns(2)
     seller = a.text_input("Seller address", placeholder="0x…")
@@ -151,7 +138,7 @@ with st.expander("Options"):
     )
 
 signature = (network, user, seller, reference, ask, deep)
-if st.session_state.get("signature") != signature and not picked:
+if st.session_state.get("signature") != signature:
     st.session_state.pop("result", None)
 # one slot for everything below the search bar: the loading panel replaces the
 # home page (or the old report) in place, instead of drawing above it while the
@@ -181,14 +168,7 @@ if run | st.session_state.pop("go", False):
     finally:
         slot.empty()
 
-out, name = None, None
-if st.session_state.get("case"):
-    name = st.session_state["case"]
-    out = case(name)
-elif st.session_state.get("result"):
-    out = st.session_state["result"]
-    name = f"{out['contract']} #{out['token_id']}"
-
+out = st.session_state.get("result")
 if not out:
     with body.container():
         st.html('<div class="fine">Ethereum mainnet only. Read-only: NFAX never connects to a wallet.</div>')
@@ -216,6 +196,7 @@ if not out:
 else:
     with body.container():
         back.button("‹ Home", key="back", type="tertiary", on_click=home)
+        name = f"{out['contract']} #{out['token_id']}"
         html = document({name: out})
         st.iframe(
             html.replace("<body>", "<body data-embedded>", 1),
@@ -238,7 +219,6 @@ else:
             from nftdd.models import Report, Move
             from dataclasses import fields
 
-            # Reconstruct the typed rows for the same CSV formatter used in the CLI.
             keys = {f.name for f in fields(Move)}
             typed = Report(
                 out["contract"],

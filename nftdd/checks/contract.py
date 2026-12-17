@@ -221,7 +221,7 @@ def names(c, functions, source, a, skip=()):
 
 
 def by_name(c, functions, source, holder, frozen, a, owner):
-    """Fallback when the source cannot be traced: the earlier name match."""
+    """Fallback when the source cannot be traced: match function names."""
     for label in ("Rendering and metadata", "Transfer restrictions"):
         matches = matching(functions, source, CATEGORIES[label])
         if not matches:
@@ -334,7 +334,7 @@ class Powers:
             for k, v in hit.items():
                 if v:
                     powers[k][n] = (g, v)
-        self.state(gates, external, switches)
+        self.state(external, switches)
         history = {}
         for k in ("art", "transfer"):
             history[k] = self.report(k, powers[k])
@@ -407,7 +407,7 @@ class Powers:
         for u in sorted(set(unresolved)):
             c.gap(f"Who may call {fns} could not be listed: {u}.")
 
-    def state(self, gates, external, switches):
+    def state(self, external, switches):
         """Whether a transfer check is switched on now, and what it consults."""
         c, src = self.c, self.src
         for getter, (when, direct) in sorted(switches.items()):
@@ -498,7 +498,6 @@ class Powers:
             after = [x for x in xs if mint is None or x[0] > mint]
             if not xs:
                 continue
-            label = POWER[k].replace("Can ", "Past calls: ").replace("change", "changes to").replace("restrict", "restrictions on")
             text = "; ".join(f"{utc(t)[:10]} {n}(){(' → ' + v[:60]) if v else ''}" for t, _, n, _, _, v in after[-4:])
             n_after = len(after)
             if k == "art":

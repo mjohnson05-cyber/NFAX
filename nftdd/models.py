@@ -227,10 +227,6 @@ class Report:
     def sales(self):
         return [m for m in self.moves if m.sale]
 
-    @property
-    def gaps(self):
-        return [f"{c.title} · {x}" for c in self.checks for x in c.gaps]
-
     def export(self):
         return dict(
             schema="provenance/2",

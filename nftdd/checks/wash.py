@@ -5,7 +5,7 @@ from decimal import Decimal
 from statistics import median
 
 from ..chain import ZERO
-from ..models import fmt, short
+from ..models import fmt
 from .. import cluster
 from ..wallets import deepen
 

@@ -180,8 +180,6 @@ class Source:
                 out.append((m.group(1), m.group(3) or ""))
         return out
 
-    # ---- closures ---------------------------------------------------------
-
     def bodies(self, name):
         return [f["body"] for f in self.functions.get(name, [])]
 
@@ -283,8 +281,6 @@ class Source:
             if g and (self.abi[g].get("outputs") or [{}])[0].get("type") == "bool":
                 out[g] = v
         return gates, external, out
-
-    # ---- callers -----------------------------------------------------------
 
     def guards(self, name):
         """Who a public function lets in: [("address", expr) | ("role", expr) | ("list", var)]."""

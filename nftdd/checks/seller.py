@@ -1,7 +1,7 @@
 import time
 
 from .. import chain, known
-from ..models import short, utc
+from ..models import utc
 from ..wallets import account, profile
 from ..cluster import SERVICES
 

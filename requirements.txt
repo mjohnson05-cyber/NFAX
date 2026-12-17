@@ -1,6 +1,5 @@
 requests>=2.32
 certifi
 streamlit>=1.68,<2
-pandas
 eth-abi>=5,<7
 eth-hash[pycryptodome]>=0.7

@@ -32,18 +32,15 @@ a:hover{text-decoration:underline}
 code{font:.85em var(--mono);letter-spacing:0}
 .wrap{width:min(100%, 1180px);margin:0 auto;padding:0 28px}
 
-/* bar */
 .bar{position:sticky;top:0;z-index:10;background:var(--bar);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--sep)}
 .bar .wrap{display:flex;align-items:center;gap:12px;height:52px}
 .logo{display:flex;align-items:center;gap:8px;font:italic 800 19px/1 var(--sans);letter-spacing:-.04em;margin-right:auto}
 .logo i{width:5px;height:15px;background:var(--accent);box-shadow:-4px 0 color-mix(in srgb,var(--accent) 45%,transparent);transform:skew(-17deg);margin-left:4px}
 body[data-embedded] .logo{visibility:hidden}
-.bar select{font:14px var(--sans);letter-spacing:-.01em;padding:6px 28px 6px 12px;border:0;border-radius:980px;background:var(--card2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238e8e93' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 11px center;color:var(--ink);appearance:none;-webkit-appearance:none;cursor:pointer}
 .icon{width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 .icon:hover{background:var(--card2);color:var(--ink)}
 .icon svg{width:18px;height:18px}
 
-/* hero */
 .hero{display:grid;grid-template-columns:232px 1fr;gap:44px;align-items:center;padding:64px 0 8px}
 .art{width:232px;height:232px;border-radius:28px;object-fit:cover;background:var(--card);box-shadow:var(--shadow);display:block}
 .eyebrow{font-size:15px;font-weight:600;color:var(--muted);letter-spacing:-.01em;margin-bottom:6px}
@@ -62,12 +59,10 @@ h1{font-size:56px;line-height:1.05;font-weight:700;letter-spacing:-.04em;margin:
 .widen{display:flex;gap:10px;align-items:flex-start;margin-top:10px;font-size:14px;color:var(--muted);letter-spacing:-.01em;max-width:52em}
 .widen svg{flex:none;width:16px;height:16px;margin-top:2px;color:var(--link)}
 
-/* sections */
 h2{font-size:34px;line-height:1.12;font-weight:700;letter-spacing:-.035em;margin:84px 0 6px}
 .cap{font-size:17px;color:var(--muted);margin:0 0 22px;max-width:44em}
 .card{background:var(--card);border-radius:20px}
 
-/* risk categories */
 .list{display:grid;grid-template-columns:1fr 1fr;padding:6px 0}
 .row{display:grid;grid-template-columns:12px 1fr auto;gap:0 16px;align-items:center;padding:15px 22px;color:inherit;position:relative;text-decoration:none!important;cursor:pointer}
 .row::before{content:"";position:absolute;left:50px;right:0;top:0;border-top:1px solid var(--sep)}
@@ -81,7 +76,6 @@ h2{font-size:34px;line-height:1.12;font-weight:700;letter-spacing:-.035em;margin
 .d-red{background:var(--red)} .d-yellow{background:var(--amber)} .d-green{background:var(--green)} .d-gray{background:var(--gray)}
 .c-red{color:var(--red)} .c-yellow{color:var(--amber)} .c-green{color:var(--green)} .c-gray{color:var(--muted)}
 
-/* figure */
 #fig{padding:18px 20px 14px}
 .fighead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 16px;align-items:center;margin-bottom:6px}
 .keyrow{display:flex;flex-wrap:wrap;gap:6px}
@@ -115,14 +109,12 @@ h2{font-size:34px;line-height:1.12;font-weight:700;letter-spacing:-.035em;margin
 #links{user-select:none;-webkit-user-select:none}
 #fig2 [data-n],#fig2 [data-t]{transition:opacity .18s}
 #fig2 .dim{opacity:.14}
-/* figure 2: linked wallets */
 .lps{display:flex;flex-wrap:wrap;gap:12px;padding:4px 0}
 .lp{flex:1 1 auto;display:flex;justify-content:center;background:var(--card2);border-radius:14px;padding:8px 6px;max-width:100%;overflow:hidden}
 .lp svg{display:block;max-width:100%;height:auto;font-family:var(--sans)}
 
 #tlsvg{display:block;font-family:var(--sans);touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:crosshair}
 
-/* check cards */
 .check{padding:28px 30px 24px;margin:0 0 16px;scroll-margin-top:72px}
 .chead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .chead h3{margin:0;font-size:24px;font-weight:700;letter-spacing:-.03em;margin-right:auto}
@@ -134,7 +126,6 @@ h2{font-size:34px;line-height:1.12;font-weight:700;letter-spacing:-.035em;margin
 .groups.one{grid-template-columns:1fr}
 .groups.three{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
 .grp.wide{grid-column:1 / -1}
-/* who the wallets are: one line per wallet, in ownership order */
 .who{background:var(--card2);border-radius:14px;padding:4px 16px}
 .who>div{display:grid;grid-template-columns:7.5em minmax(0,1fr) minmax(0,1.25fr) 9.5em;gap:14px;align-items:center;padding:9px 0;font-size:15px;letter-spacing:-.012em;border-top:1px solid var(--sep)}
 .who>div:first-child{border-top:0;font-size:12px;color:var(--faint);padding:10px 0 6px}
@@ -187,7 +178,6 @@ details.more .inner{margin-top:14px}
 .notes li::before{content:"";position:absolute;left:2px;top:.72em;width:5px;height:5px;border-radius:50%;background:var(--faint)}
 .notes .lim{color:var(--faint)}
 
-/* checks that found nothing */
 .quiet{padding:4px 0}
 details.q{border-top:1px solid var(--sep);margin-left:52px;scroll-margin-top:72px}
 details.q:first-child{border-top:0}
@@ -200,7 +190,6 @@ details.q[open]>summary em::after{transform:rotate(90deg)}
 .qbody{padding:2px 22px 22px 0}
 .qbody .notes{margin-top:14px}
 
-/* records */
 .recs{padding:4px 0}
 details.rec{border-top:1px solid var(--sep);margin-left:22px}
 details.rec:first-child{border-top:0}
@@ -258,7 +247,6 @@ footer{margin:56px 0 0;padding:22px 0 48px;border-top:1px solid var(--sep);font-
 <body>
 <header class="bar"><div class="wrap">
   <div class="logo"><i></i>NFAX</div>
-  <select id="pick" aria-label="Select report"></select>
   <button class="icon" id="theme" type="button" aria-label="Switch appearance"></button>
   <button class="icon" type="button" onclick="window.print()" aria-label="Print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><path d="M6 14h12v7H6z"/></svg></button>
 </div></header>
@@ -296,7 +284,7 @@ const ETHISH = new Set(["ETH", "WETH", "Blur Pool"]);
 const RANK = {mint: 0, xfer: 1, burn: 1, paid: 2, sale: 2, parked: 3, trip: 4, linked: 5, theft: 6};
 const TONE_NAME = {link: "Linked in their ETH history", sale: "Sale", xfer: "Transfer, no payment", paid: "Paid, price unknown", linked: "Sale between linked wallets", trip: "Sold back to an earlier holder", theft: "Theft pattern", parked: "Parked and returned", pay: "Payment between holders", fund: "First ETH", mint: "Mint", burn: "Burn"};
 let PLAY = null; // {i: the transfer reached, on: running, timer}
-let FIG = null, LAY = null, TL = null, POS = {}, VIEW = {k: 1, x: 0, y: 0}, FOCUS = null, WIN = null, PT = null;
+let FIG = null, LAY = null, transferX = null, POS = {}, VIEW = {k: 1, x: 0, y: 0}, FOCUS = null, WIN = null, PT = null;
 
 const viaName = a => { const v = FIG.via[a]; return !v ? short(a) : v.members ? v.label : v.label === "private wallet" ? "private wallet " + short(a) : v.label + " deposit " + short(a); };
 const lab = a => a === ZERO ? "Mint" : (FIG.L[a] && FIG.L[a].label) || short(a);
@@ -311,7 +299,7 @@ const span = ms => ms[0].date === ms[ms.length - 1].date ? ms[0].date : ms[0].da
 const count = ms => { const s = ms.filter(m => m.amount).length; return ms.length === 1 ? (s ? "sale" : "no payment") : `${ms.length} transfers${s ? `, ${s} sales` : ""}`; };
 
 function model(){
-  const N = CURRENT.view.network, L = CURRENT.view.timeline.lanes;
+  const N = CURRENT.view.network, L = CURRENT.view.lanes;
   const moves = N.moves.map((m, i) => ({...m, i, tone: m.a === ZERO ? "mint" : m.tone, eth: ETHISH.has(m.coin) ? m.amount : 0}));
   const order = [];
   moves.forEach(m => [m.a, m.b].forEach(a => order.includes(a) || order.push(a)));
@@ -324,7 +312,7 @@ function model(){
   const pairs = Object.values(P).filter(p => p.ends[0] !== p.ends[1]);
   pairs.forEach(p => { p.tone = p.moves.reduce((t, m) => (RANK[m.tone] ?? 1) > (RANK[t] ?? 1) ? m.tone : t, p.moves[0].tone); p.both = p.from.size > 1; });
   const group = {};
-  N.clusters.forEach(c => { const g = {members: c.members, hot: c.pairs.some(p => p.sales > 0)}; c.members.forEach(m => group[m] = g); });
+  N.clusters.forEach(c => { const g = {members: c.members}; c.members.forEach(m => group[m] = g); });
   const money = [];
   N.clusters.forEach(c => {
     c.payments.forEach(p => money.push({kind: "pay", a: p.a, b: p.b, n: p.n, amt: p.total, date: p.first || ""}));
@@ -347,7 +335,7 @@ function model(){
     list.forEach(a => alias[a] = id);
   });
   const LP = {};
-  const add = (k, ends, x, extra) => { const l = LP[k] = LP[k] || {k, ends, items: [], strong: false, ...extra}; l.items.push(x); l.strong = l.strong || x.strength === "strong"; return l; };
+  const add = (k, ends, x, extra) => { const l = LP[k] = LP[k] || {k, ends, items: [], ...extra}; l.items.push(x); return l; };
   C.links.forEach(x => {
     if (!order.includes(x.a) || !order.includes(x.b) || x.kind === "nft") return;
     if (!x.via){ add([x.a, x.b].sort().join("|"), [x.a, x.b].sort(), x, {spoke: false}); return; }
@@ -369,7 +357,6 @@ function model(){
     t.id = i;
     const kinds = new Set(t.money.map(id => money[id].kind)), direct = t.links.some(id => links[id].items.some(x => x.kind === "direct"));
     t.kind = kinds.has("pay") || direct ? "pay" : kinds.has("fund") ? "fund" : "link";
-    t.strong = t.links.some(id => links[id].strong);
   });
   const vias = Object.keys(via).filter(v => !alias[v] && !order.includes(v) && via[v].wallets.filter(w => order.includes(w)).length >= 2);
   return {moves, order, pairs, group, money, funders, deg, L, links, ties, names: C.names || {}, vias, via};
@@ -528,7 +515,6 @@ function drawRing(){
       + `<path d="${e.d}" fill="none" stroke="${card}" stroke-width="${(w + 4).toFixed(1)}" stroke-linecap="round"/>`
       + `<path d="${e.d}" fill="none" stroke="${c}" stroke-width="${w.toFixed(1)}" stroke-linecap="round" ${dash} ${ends}/>`;
     if (k > 1 && !busy){
-      // the count sits just inside its line, reading toward the centre
       const ix = L.ring ? L.cx - e.mx : 0, iy = L.ring ? L.cy - e.my : -1, il = Math.hypot(ix, iy) || 1, ux = -ix / il;
       const off = e.curve ? 0 : 12, anchor = !e.curve && ux > .35 ? "end" : !e.curve && ux < -.35 ? "start" : "middle";
       h += `<text x="${(e.mx + ix / il * off).toFixed(1)}" y="${(e.my + iy / il * off + 4).toFixed(1)}" text-anchor="${anchor}" font-size="11" font-weight="600" fill="${c}" paint-order="stroke" stroke="${card}" stroke-width="5" stroke-linejoin="round">${k} transfers</text>`;
@@ -536,7 +522,6 @@ function drawRing(){
     s.push(h + `</g>`);
   });
   s.push(`<g id="hl" pointer-events="none"></g>`);
-  // wallets
   const boxes = [];
   F.order.forEach(a => {
     const p = L[a]; if (!p) return;
@@ -578,7 +563,6 @@ function drawRing(){
   LAY.scale = screenScale(el);
 }
 
-// shorten a name to about px wide at 12 px type (capitals are wider)
 const fit = (t, px) => { let w = 0, out = ""; for (const ch of t){ w += /[A-Z0-9_\-]/.test(ch) ? 7.6 : /[ilj.!|]/.test(ch) ? 3.4 : 6.4; if (w > px){ return out + "…"; } out += ch; } return out; };
 const nameOf = (a, px = 110) => { if (a === ZERO) return "Minted"; if (a === "burn") return "Burned"; const p = FIG.names[a] && FIG.names[a].name; return p ? fit(p, px) : short(a); };
 
@@ -613,7 +597,6 @@ function linkModel(F){
   });
   const nodes = F.order.filter(a => inOrder(a) && (ties.some(t => t.ends.includes(a)) || outs.some(o => o.wallets.includes(a))));
   const sold = t => F.pairs.some(p => p.k === t.k && p.moves.some(m => m.tone === "linked" || m.tone === "trip"));
-  // connected sets of holders, biggest first
   const up = {}, find = a => up[a] === undefined || up[a] === a ? a : (up[a] = find(up[a])), join = (a, b) => { up[find(a)] = find(b); };
   nodes.forEach(a => up[a] = a);
   ties.forEach(t => join(t.ends[0], t.ends[1]));
@@ -678,8 +661,7 @@ function layout(c){
   // Each diamond goes where its short lines cross nothing, clear of every wallet,
   // every other diamond and every payment label, with room for its own label on
   // the side facing away from the wallets it serves. Candidates ring the wallets'
-  // midpoint, near ones first; the old rule (one side of a pair, or out from the
-  // middle) is kept among them.
+  // midpoint, near ones first.
   const placed = [], mids = c.ties.map(t => ({x: (P[t.ends[0]].x + P[t.ends[1]].x) / 2, y: (P[t.ends[0]].y + P[t.ends[1]].y) / 2}));
   c.outs.forEach(o => {
     const ps = o.wallets.map(w => P[w]), mx = ps.reduce((s, p) => s + p.x, 0) / ps.length, my = ps.reduce((s, p) => s + p.y, 0) / ps.length;
@@ -692,7 +674,6 @@ function layout(c){
     const score = q => {
       let bad = 0;
       o.wallets.forEach(w => c.ties.forEach(t => { if (!t.ends.includes(w) && cross(q, P[w], P[t.ends[0]], P[t.ends[1]])) bad++; }));
-      // where the label will sit: beyond the diamond, away from its wallets
       const ux = q.x - mx, uy = q.y - my, ul = Math.hypot(ux, uy), u = ul < 1 ? {x: 0, y: 1} : {x: ux / ul, y: uy / ul};
       const lab = {x: q.x + u.x * 30, y: q.y + u.y * 24};
       let pen = 0;
@@ -795,7 +776,6 @@ function linkScene(c){
     const tryAt = q => {
       const dbox = {x0: q.x - 10, x1: q.x + 10, y0: q.y - 10, y1: q.y + 10};
       if (!free(dbox)) return null;
-      // its short lines should not run through a wallet or a label
       const through = o.wallets.reduce((n, w) => n + boxes.filter(b => b.k !== "w:" + w && segHit(q, P[w], b)).length, 0);
       const ux = q.x - S.mx, uy = q.y - S.my, ul = Math.hypot(ux, uy), u0 = ul < 1 ? {x: 0, y: 1} : {x: ux / ul, y: uy / ul};
       const opts = [u0, ...DIRS].map((u, i) => { const L = sideOf(q, u, 8, lines.length), box = textBox(L.x, L.y, ws, 11.5, L.ax, 14);
@@ -812,7 +792,7 @@ function linkScene(c){
   });
   const all = boxes.concat(c.ws.map(a => ({x0: P[a].x, x1: P[a].x, y0: P[a].y, y1: P[a].y})));
   const view = {x0: Math.min(...all.map(b => b.x0)) - 14, x1: Math.max(...all.map(b => b.x1)) + 14, y0: Math.min(...all.map(b => b.y0)) - 14, y1: Math.max(...all.map(b => b.y1)) + 14};
-  return {P, boxes, items, view};
+  return {P, items, view};
 }
 
 function drawLinks(){
@@ -892,7 +872,7 @@ function drawTimeline(){
   if (WIN){ const xs = [...WIN].map(X); s.push(`<rect x="${Math.min(...xs) - 6}" y="${top - 4}" width="${Math.max(...xs) - Math.min(...xs) + 12}" height="${lane - top + 14}" fill="${css("--accent")}" fill-opacity=".08" stroke="${css("--accent")}" stroke-opacity=".4" rx="6" pointer-events="none"/>`); }
   if (PLAY && PLAY.i >= 0){ const x = X(PLAY.i); s.push(`<line x1="${x}" x2="${x}" y1="${top - 8}" y2="${lane + 10}" stroke="${css("--accent")}" stroke-width="1.5" pointer-events="none"/>`); }
   el.innerHTML = `<div class="tlhead"><span>${any ? "Every transfer in order, price on a log scale" : "Every transfer in order (no priced sales)"}</span><span>${WIN ? `<button type="button" id="clearwin">Clear selection</button>` : "Drag across to select a period"}</span></div><svg id="tlsvg" width="${W0}" height="${Math.round(H * W0 / W)}" viewBox="0 0 ${W} ${H}">${s.join("")}</svg>`;
-  TL = {X, n, padL, padR, W, top};
+  transferX = X;
   setPlayButton();
 }
 
@@ -909,7 +889,6 @@ function flowKey(){
   return `<button type="button" id="play" aria-label="Play every transfer in order">${PLAYFACE()}</button>` + items.join("");
 }
 
-/* ---------- play: step through every transfer in order ---------- */
 // a paused play gives way to whatever is hovered
 const playing = () => !!(PLAY && PLAY.i >= 0 && (PLAY.on || !FOCUS));
 function stopPlay(){ if (PLAY) clearTimeout(PLAY.timer); PLAY = null; }
@@ -945,7 +924,6 @@ function togglePlay(){
   step();
 }
 
-/* ---------- what is lit, and the card that explains it ---------- */
 function lit(){
   const F = FIG, f = FOCUS;
   const from = ms => { const S = {n: new Set(), e: new Set(), d: new Set(), m: new Set(), l: new Set(), t: new Set()}; ms.forEach(m => { S.n.add(m.a); S.n.add(m.b); S.e.add(m.k); S.d.add(m.i); }); return S; };
@@ -1196,7 +1174,7 @@ document.addEventListener("pointerup", e => {
   if (p.kind === "dot" && p.moved <= 3) window.open("https://etherscan.io/tx/" + FIG.moves[p.i].tx, "_blank", "noopener");
   if (p.kind === "brush"){
     const x = svgPoint(e, $("#tlsvg")).x, x0 = Math.min(x, p.sx), x1 = Math.max(x, p.sx);
-    const sel = FIG.moves.filter(m => TL.X(m.i) >= x0 && TL.X(m.i) <= x1).map(m => m.i);
+    const sel = FIG.moves.filter(m => transferX(m.i) >= x0 && transferX(m.i) <= x1).map(m => m.i);
     WIN = x1 - x0 > 6 && sel.length ? new Set(sel) : null;
     FOCUS = null; drawTimeline(); applyFocus();
   }
@@ -1210,7 +1188,6 @@ document.addEventListener("click", e => {
     drawRing(); applyFocus(); return;
   }
   if (e.target.closest("#play")){ togglePlay(); return; }
-  // a click on empty space in a figure clears what is highlighted or selected
   if (e.target.closest("#fig,#fig2") && !e.target.closest(SEL + ",button,a,#tlsvg") && (FOCUS || WIN)){ FOCUS = null; WIN = null; drawTimeline(); applyFocus(); return; }
   if (e.target.closest("#clearwin")){ WIN = null; drawTimeline(); applyFocus(); }
   const n = e.target.closest("#fig2 [data-n]"), a = n && n.dataset.n;
@@ -1225,11 +1202,9 @@ document.addEventListener("wheel", e => {
 }, {passive: false});
 document.addEventListener("keydown", e => { if (e.key === "Escape" && (WIN || FOCUS || PLAY)){ stopPlay(); WIN = null; FOCUS = null; drawTimeline(); applyFocus(); } });
 
-/* ---------- the checks ---------- */
 const MARK = {flag: "!", pass: "✓", info: "", na: "–"};
 const MEAN = {flag: "counts against", pass: "clear", info: "context", na: "not checked"};
 const WHO = "Who the wallets are";
-// letters in ownership order: A … Z, then AA …
 const letterKey = x => x[0] === "~" ? 1e6 : x.length * 100 + x.charCodeAt(0) * 1 + (x.length > 1 ? x.charCodeAt(1) / 1000 : 0);
 function whoHTML(t){
   const tidy = x => x.replace(/^Funded (by )?/, "").replace(/(\d+\.\d{4,})(?= ETH)/g, m => num(+m));
@@ -1256,7 +1231,6 @@ function tableHTML(t, light){
 
 // the holders' links are drawn in Linked wallets, so the table is left out here
 const shown = sec => ({...sec, tables: sec.tables.filter(t => t.title !== "How the holders are connected")});
-// a check that found nothing: one row, opened for its evidence
 function quietHTML(sec){
   sec = shown(sec);
   const ts = [...sec.tables].sort((a, b) => (a.title === WHO) - (b.title === WHO)), who = ts.some(t => t.title === WHO);
@@ -1295,7 +1269,7 @@ const HOW = `<div class="how"><dl>
 <dt>Media storage</dt><dd>Metadata and media links are classified as on-chain, IPFS, Arweave or ordinary website, and each is fetched once.</dd>
 <dt>Wider search</dt><dd>If the first pass finds a risk indicator, every holder's full ETH history is read for direct payments, shared funders or exits, and shared exchange deposit addresses (Victor 2020; La Morgia et al. 2023; Tošić et al. 2025).</dd>
 </dl>
-<p>The overall result is the worst light. A category that could not be assessed is grey, never green. A wallet is not a person, and a link between wallets is evidence of a connection, not proof of common ownership or intent. Accuracy is reported only from a held-out set frozen before the final changes (see <code>eval/RESULTS.md</code>).</p></div>`;
+<p>The overall result is the worst light. A category that could not be assessed is grey, never green. A wallet is not a person, and a link between wallets is evidence of a connection, not proof of common ownership or intent.</p></div>`;
 
 const quiet = s => s.light === "green" || s.word === "Does not apply";
 
@@ -1307,7 +1281,7 @@ function render(name){
   const snap = r.snapshot || {};
   const rows = v.tiles.map(t => `<a class="row" href="javascript:void 0" data-go="s-${t.key}"><span class="dot d-${t.light}"></span><span><b>${esc(t.title)}</b><small>${esc(t.ask)}</small></span><em class="c-${t.light}">${esc(t.word)}</em></a>`).join("");
   const ap = v.rows.map(b => `<tr><td>${esc(b.date)}</td><td>${esc(b.event)}</td><td>${esc(b.frm)} → ${esc(b.to)}</td><td class="${b.linked ? "red" : ""}">${esc(b.price || "—")}</td><td>${esc(b.venue || "")}</td><td>${esc(b.flags.join(", "))}</td><td><a href="https://etherscan.io/tx/${esc(b.tx)}" target="_blank" rel="noopener">${esc(short(b.tx))}</a></td></tr>`).join("");
-  const lanes = v.timeline.lanes, wallets = Object.values(lanes).filter(l => l.kind !== "mint");
+  const lanes = v.lanes, wallets = Object.values(lanes).filter(l => l.kind !== "mint");
   const esc8 = v.escalation || {};
   const widen = esc8.widened ? `<div class="widen"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg><span>${esc(esc8.text)}</span></div>` : "";
   const fig = v.network.moves.length ? `
@@ -1359,11 +1333,6 @@ function render(name){
   }
 }
 
-const names = Object.keys(REPORTS);
-const pick = $("#pick");
-pick.innerHTML = names.map(n => `<option>${esc(n)}</option>`).join("");
-if (names.length < 2) pick.style.display = "none";
-pick.onchange = () => { render(pick.value); window.scrollTo(0, 0); };
 let saved = "dark";
 try { saved = localStorage.getItem("nfax-theme") || "dark"; } catch (e) {}
 document.documentElement.dataset.theme = saved;
@@ -1374,7 +1343,7 @@ $("#theme").onclick = () => setTheme(document.documentElement.dataset.theme === 
    Narrower screens use the responsive layout in the stylesheet. */
 function fitZoom(){ const z = Math.min(2.4, Math.max(1, innerWidth / 1360)); document.documentElement.style.zoom = z > 1.01 ? z.toFixed(3) : ""; }
 fitZoom();
-render(names[0]);
+render(Object.keys(REPORTS)[0]);
 let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { fitZoom(); drawFlow(); }, 120); });
 // In-page jumps: a "#id" link inside the embedded report would load the whole app inside itself.
 document.addEventListener("click", e => {

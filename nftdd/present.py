@@ -1,21 +1,13 @@
-"""Turn an exported report into what the one-page viewer shows.
-
-The viewer only lays this out. Every sentence a reader sees is written here or
-in the checks, so wording can be reviewed in one place.
-"""
+"""Prepare the report data used by the viewer."""
 
 import re
-from collections import Counter, defaultdict
 from datetime import datetime, timezone
 
-from . import known
 from .investigate import settled
-from .models import utc
 
 ZERO = "0x" + "0" * 40
 
-# Importance order (archive/INTEGRATE_PLAN.md §4): how often a check finds something
-# real, times how much it costs a buyer. Sections are then sorted by light.
+# Break severity ties by how often the check flags a problem and what it could cost a buyer.
 ORDER = ["wash", "seller", "title", "authenticity", "history", "contract", "permanence"]
 SEVERITY = {"red": 0, "yellow": 1, "gray": 2, "na": 3, "green": 3}
 
@@ -176,158 +168,57 @@ def block(m, who):
     )
 
 
-def span(seconds):
-    m = seconds / 60
-    if m < 120:
-        return f"{m:,.0f} min"
-    if m < 48 * 60:
-        return f"{m / 60:,.0f} hours"
-    return f"{m / 1440:,.0f} days"
+def transfer_tones(moves, theft):
+    tones = {}
+    run = []
 
-
-def ledger(ms, who, theft=()):
-    """Every transaction is a block. Groups leave the main line:
-    linked: sales between linked wallets (red); trip: resold to an earlier
-    holder with no money link (amber); theft: a transfer that fits the theft
-    pattern and what followed it; parked: X -> Y -> X with no price either way."""
-    theft = set(theft)
-    items, run = [], []
+    def mark(move, tone):
+        tones[move["tx"], move["frm"], move["to"]] = tone
 
     def flush():
-        if not run:
-            return
-        pairs = Counter(tuple(sorted((who[m["frm"]], who[m["to"]]))) for m in run)
-        priced = [m for m in run if m["amount"]]
-        coins = {m["currency"] for m in priced}
-        rng = ""
-        if priced and len(coins) == 1:
-            vals = sorted(float(m["amount"]) for m in priced)
-            coin = coins.pop()
-            rng = f"{fmt(vals[0])}–{fmt(vals[-1])} {coin}" if vals[0] != vals[-1] else f"{fmt(vals[0])} {coin}"
         tone = "linked" if any(strong(m) for m in run) else "trip"
-        head = (
-            f"Linked wallets · {len(run)} sale{'s' if len(run) > 1 else ''}"
-            if tone == "linked"
-            else f"Round trip · {len(run)} sale{'s' if len(run) > 1 else ''}"
-        )
-        note = (
-            "Buyer and seller were connected by payments or shared funding."
-            if tone == "linked"
-            else "Sold back to an earlier holder within 30 days, with no money link found."
-        )
-        bl = [block(m, who) for m in run]
-        kinds = sorted({SIGNAL[s] for m in run for s in m["signals"] if s in SIGNAL and s in DEPENDENT and s != "Short ownership cycle"})
-        items.append(dict(
-            short=", ".join(kinds) if tone == "linked" and kinds else "sold back within 30 days, no money link",
-            type="group", tone=tone, head=head, note=note, count=len(run),
-            pairs=[f"{a} ⇄ {b} × {n}" for (a, b), n in pairs.most_common(3) if n > 1],
-            prices=rng,
-            blocks=bl if len(bl) <= 6 else bl[:3],
-            tail=bl[-2:] if len(bl) > 6 else [],
-            hidden=bl[3:-2] if len(bl) > 6 else [],
-        ))
+        for i, m in enumerate(run):
+            # After the first three transfers in a long run, color the whole sequence.
+            grouped = len(run) > 6 and i >= 3
+            mark(m, tone if grouped or (m["amount"] and m["price"]) or settled(m) else tone_of(m))
         run.clear()
 
     i = 0
-    while i < len(ms):
-        m = ms[i]
+    while i < len(moves):
+        m = moves[i]
         if m["id"] in theft:
             flush()
-            grp = [m]
-            back = next((x for x in ms[i + 1 : i + 6] if x["to"] == m["frm"] or x["id"] in theft), None)
-            j = i + 1
-            while j < len(ms) and (ms[j]["id"] in theft or (back and ms[j] is back)) and len(grp) < 4:
-                grp.append(ms[j])
-                j += 1
-            returned = next((x for x in grp[1:] if x["to"] == m["frm"]), None)
-            resold = next((x for x in grp[1:] if x["amount"]), None)
-            note = "Left the holder unpaid, in a transaction the holder did not submit."
-            if returned:
-                note += f" Returned {span(returned['time'] - m['time'])} later: a recovery or a reversed theft."
-            elif resold:
-                note += f" Resold {span(resold['time'] - m['time'])} later."
-            short = "no payment to the holder; signed by another address" + (
-                f"; returned after {span(returned['time'] - m['time'])}" if returned else f"; resold after {span(resold['time'] - m['time'])}" if resold else "")
-            items.append(dict(type="group", tone="theft", head="Theft pattern", note=note, short=short, pairs=[], prices="",
-                              blocks=[block(x, who) for x in grp], tail=[], hidden=[]))
-            i = j
+            mark(m, "theft")
+            back = next((x for x in moves[i + 1 : i + 6] if x["to"] == m["frm"] or x["id"] in theft), None)
+            start = i
+            i += 1
+            while i < min(len(moves), start + 4) and (moves[i]["id"] in theft or moves[i] is back):
+                mark(moves[i], "theft")
+                i += 1
             continue
-        n = ms[i + 1] if i + 1 < len(ms) else None
-        paid = settled
-        if (n and not dep(m) and not m["amount"] and not n["amount"] and not paid(m) and not paid(n) and n["frm"] == m["to"]
-                and n["to"] == m["frm"] and ZERO not in (m["frm"], m["to"]) and n["id"] not in theft):
+        following = moves[i + 1] if i + 1 < len(moves) else None
+        if (following and not dep(m) and not m["amount"] and not following["amount"]
+                and not settled(m) and not settled(following) and following["frm"] == m["to"]
+                and following["to"] == m["frm"] and ZERO not in (m["frm"], m["to"])
+                and following["id"] not in theft):
             flush()
-            items.append(dict(type="group", tone="parked", head=f"Parked · {span(n['time'] - m['time'])}",
-                              short=f"out and back in {span(n['time'] - m['time'])}, no price either way",
-                              note=f"Moved to {who[m['to']]} and back unpaid, as with a second wallet, a vault or a loan. With no price, it cannot inflate the price on its own.",
-                              pairs=[], prices="", blocks=[block(m, who), block(n, who)], tail=[], hidden=[]))
+            mark(m, "parked")
+            mark(following, "parked")
             i += 2
             continue
         if dep(m):
             run.append(m)
         else:
             flush()
-            items.append(dict(type="block", **block(m, who)))
+            mark(m, tone_of(m))
         i += 1
     flush()
-    out, plain = [], []
-    for it in items + [None]:
-        if it is not None and it["type"] == "block" and not it["flags"]:
-            plain.append(it)
-            continue
-        if len(plain) > 10:
-            out += plain[:4] + [dict(type="gap", hidden=plain[4:-3])] + plain[-3:]
-        else:
-            out += plain
-        plain = []
-        if it is not None:
-            out.append(it)
-    return out
+    return tones
 
 
 def fmt(x):
     s = f"{x:,.4f}".rstrip("0").rstrip(".")
     return s
-
-
-def graph(r, who, extra=()):
-    """Only the wallets a finding is about: linked wallets, their funders, and
-    the parties to any theft-pattern transfer. The ledger carries the rest."""
-    ms = r["movements"]
-    keep = {w for c in r.get("clusters", []) for w in c["wallets"]} | set(extra)
-    if not keep:
-        return dict(nodes=[], edges=[], funders=[])
-    nodes, seen = [], set()
-    clustered = {w for c in r.get("clusters", []) for w in c["wallets"]}
-    for m in ms:
-        for a in (m["frm"], m["to"]):
-            if a in keep and a not in seen:
-                seen.add(a)
-                nodes.append(dict(id=a, letter=who[a], short="" if a == ZERO else short(a),
-                                  linked=a in clustered, holder=a == r.get("holder")))
-    edges = {}
-    for i, m in enumerate(ms):
-        if m["frm"] not in seen or m["to"] not in seen:
-            continue
-        k = (m["frm"], m["to"])
-        e = edges.setdefault(k, dict(frm=m["frm"], to=m["to"], count=0, first=i + 1, linked=False))
-        e["count"] += 1
-        e["linked"] = e["linked"] or strong(m)
-        e["price"] = m["price"] if m["amount"] else e.get("price", "")
-    funders = {}
-    for c in r.get("clusters", []):
-        for x in c["links"]:
-            if x["reason"] == "shared" and x["via"]:
-                f = funders.setdefault(x["via"], dict(id=x["via"], short=short(x["via"]), wallets=set()))
-                f["wallets"].update((x["a"], x["b"]))
-            elif x["reason"] == "funded":
-                f = funders.setdefault(x["a"], dict(id=x["a"], short=short(x["a"]), wallets=set()))
-                f["wallets"].add(x["b"])
-    return dict(
-        nodes=nodes,
-        edges=list(edges.values()),
-        funders=[dict(f, wallets=sorted(f["wallets"]), letter=who.get(f["id"], "")) for f in funders.values()],
-    )
 
 
 def evidence(ids, moves, who):
@@ -459,92 +350,21 @@ def section(c, moves, who):
     )
 
 
-PAY = {
-    "Earlier funding candidate": "seller paid the buyer before the sale",
-    "Later reverse payment needs explanation": "seller paid the buyer back after the sale",
-    "Earlier material ETH funding from counterparty": "one wallet funded the other",
-}
-
-
-def tone_of(b):
-    if b["event"] == "Mint":
+def tone_of(move):
+    kind = event(move)
+    if kind == "Mint":
         return "mint"
-    if b["event"] == "Burn":
+    if kind == "Burn":
         return "burn"
-    return "sale" if b["price"] else "paid" if b.get("unpriced") else "xfer"
+    return "sale" if move["amount"] and move["price"] else "paid" if settled(move) else "xfer"
 
 
-def timeline(r, items, who):
-    """One figure: wallets are columns, time runs down. NFT moves, payments
-    between linked wallets and the funding that links them are all rows."""
-    rows = []
-
-    def nft(b, tone=None, band=None):
-        return dict(kind="nft", tone=tone or ("linked" if b["linked"] else tone_of(b)), time=b["time"], date=b["date"],
-                    a=b["a"], b=b["b"], event=b["event"], price=b["price"], tx=b["tx"], band=band)
-
-    def gap(hidden, band=None):
-        hs = [x if "kind" in x else nft(x, x.get("__tone"), band) for x in hidden]
-        return dict(kind="gap", tone=band["tone"] if band else "xfer", time=hs[0]["time"], t1=hs[-1]["time"],
-                    a=hs[0]["a"], b=hs[-1]["b"], hidden=hs, band=band,
-                    pairs=band["pairs"] if band else [])
-
-    for n, it in enumerate(items):
-        if it["type"] == "block":
-            rows.append(nft(it))
-        elif it["type"] == "gap":
-            rows.append(gap(it["hidden"]))
-        else:
-            band = dict(id=n, tone=it["tone"], head=it["head"], note=it.get("short", ""), pairs=it["pairs"], prices=it["prices"])
-            tone = {"linked": "linked", "trip": "trip", "theft": "theft", "parked": "parked"}[it["tone"]]
-            rows += [nft(b, tone if b["price"] or b.get("unpriced") or tone in ("theft", "parked") else tone_of(b), band) for b in it["blocks"]]
-            if it["hidden"]:
-                rows.append(gap([dict(x, __tone=tone) for x in it["hidden"]], band))
-            rows += [nft(b, tone, band) for b in it["tail"]]
-            rows[-1 - len(it["tail"]) - (1 if it["hidden"] else 0) - len(it["blocks"]) + 1]["first"] = True
-
-    extra, seen = [], set()
-    for m in r["movements"]:
-        if not strong(m):
-            continue
-        for x in m.get("related_payments") or []:
-            k = (x.get("tx"), x.get("frm"), x.get("to"))
-            if k in seen or not x.get("time"):
-                continue
-            seen.add(k)
-            extra.append(dict(kind="pay", tone="pay", time=int(x["time"]), date=datetime.fromtimestamp(int(x["time"]), timezone.utc).strftime("%Y-%m-%d"),
-                              a=x["frm"].lower(), b=x["to"].lower(), price=x["price"], tx=x.get("tx", ""),
-                              event=PAY.get(x.get("reason"), "payment between the wallets")))
+def wallet_lanes(r, who):
     funders = {}
-    for c in r.get("clusters", []):
-        for f in c.get("funding", []):
-            if not f.get("time"):
-                continue
-            eth = fmt(int(f["wei"]) / 1e18) + " ETH"
-            if f["funder"] not in who:
-                funders.setdefault(f["funder"], f"F{len(funders) + 1}")
-            extra.append(dict(kind="fund", tone="fund", time=f["time"], date=datetime.fromtimestamp(f["time"], timezone.utc).strftime("%Y-%m-%d"),
-                              a=f["funder"], b=f["wallet"], price=eth, tx=f["tx"],
-                              event="common funder: first ETH" if f["shared"] else "first ETH came from this trading wallet"))
-    funded = {e["tx"] for e in extra if e["kind"] == "fund"}
-    extra = [e for e in extra if not (e["kind"] == "pay" and e["tx"] in funded)]
-    for e in sorted(extra, key=lambda e: e["time"]):
-        for i, row in enumerate(rows):
-            inside = row["kind"] == "gap" and row["time"] <= e["time"] <= row["t1"]
-            if inside and row["band"] and {e["a"], e["b"]} & ({x["a"] for x in row["hidden"]} | {x["b"] for x in row["hidden"]}):
-                row["hidden"].append(e)
-                row["hidden"].sort(key=lambda x: x["time"])
-                break
-            if row["time"] > e["time"] or inside:
-                rows.insert(i, e)
-                break
-        else:
-            rows.append(e)
-    for row in rows:
-        if row["kind"] == "gap":
-            row["count"] = sum(1 for x in row["hidden"] if x["kind"] == "nft")
-            row["moneys"] = sum(1 for x in row["hidden"] if x["kind"] != "nft")
-    clustered = {w for c in r.get("clusters", []) for w in c["wallets"]}
+    for cluster in r.get("clusters", []):
+        for funding in cluster.get("funding", []):
+            if funding.get("time") and funding["funder"] not in who:
+                funders.setdefault(funding["funder"], f"F{len(funders) + 1}")
     sanctioned = {}
     for c in r["checks"]:
         if c["key"] == "seller":
@@ -554,22 +374,15 @@ def timeline(r, items, who):
                         sanctioned[a] = t["observed"]
     lanes = {}
     for a, l in who.items():
-        lanes[a] = dict(label=l, addr=a, kind="mint" if a == ZERO else "wallet", linked=a in clustered,
+        lanes[a] = dict(label=l, addr=a, kind="mint" if a == ZERO else "wallet",
                         holder=a == r.get("holder"), ofac=sanctioned.get(a, ""))
     for a, l in funders.items():
-        lanes[a] = dict(label=l, addr=a, kind="funder", linked=False, holder=False, ofac=sanctioned.get(a, ""),
-                        name=known.MIXERS.get(a, ""))
-    return dict(rows=rows, lanes=lanes)
+        lanes[a] = dict(label=l, addr=a, kind="funder", holder=False, ofac=sanctioned.get(a, ""))
+    return lanes
 
 
-def network(r, tl):
-    """Everything the figure needs, each wallet once: the moves with their tone,
-    and per cluster the trades, payments and funding aggregated by wallet pair."""
-    tone = {}
-    for row in tl["rows"]:
-        for x in [row] + row.get("hidden", []):
-            if x["kind"] == "nft":
-                tone[x["tx"], x["a"], x["b"]] = x["tone"]
+def network(r, tone):
+    """Transfers, funding links, and payments for the wallet figures."""
     moves = []
     for m in r["movements"]:
         moves.append(dict(a=m["frm"], b=m["to"], date=m["date"][:10], time=m["time"], tx=m["tx"],
@@ -593,21 +406,6 @@ def network(r, tl):
             continue
         c = dict(wallets=sorted(w, key=lambda x: order.get(x, 1e9)), funding=fund)
         mem = set(c["wallets"])
-        pairs = {}
-        for m in moves:
-            if m["a"] in mem and m["b"] in mem and m["a"] != m["b"]:
-                k = tuple(sorted((m["a"], m["b"])))
-                p = pairs.setdefault(k, dict(a=k[0], b=k[1], n=0, prices={}, first=m["date"], last=m["date"]))
-                p["n"] += 1
-                p["last"] = m["date"]
-                p["sales"] = p.get("sales", 0) + (1 if m["amount"] else 0)
-                if m["amount"]:
-                    p["prices"].setdefault(m["coin"], []).append(m["amount"])
-        for p in pairs.values():
-            spans = []
-            for coin, v in p.pop("prices").items():
-                spans.append(f"{fmt(min(v))}–{fmt(max(v))} {coin}" if min(v) != max(v) else f"{fmt(v[0])} {coin}")
-            p["range"] = ", ".join(spans)
         pays, seen = {}, set()
         for m in r["movements"]:
             for x in m.get("related_payments") or []:
@@ -615,26 +413,24 @@ def network(r, tl):
                 if f not in mem or t not in mem or x.get("tx") in seen:
                     continue
                 seen.add(x.get("tx"))
-                g = pays.setdefault((f, t), dict(a=f, b=t, n=0, sums={}, kinds=set(), first=None))
+                g = pays.setdefault((f, t), dict(a=f, b=t, n=0, sums={}, first=None))
                 g["n"] += 1
                 amt, _, coin = x["price"].partition(" ")
                 g["sums"][coin] = g["sums"].get(coin, 0) + float(amt.replace(",", ""))
-                g["kinds"].add(PAY.get(x.get("reason"), "payment"))
                 d = datetime.fromtimestamp(int(x["time"]), timezone.utc).strftime("%Y-%m-%d") if x.get("time") else ""
                 g["first"] = min(filter(None, [g["first"], d])) if d else g["first"]
         funding = []
         for f in c.get("funding", []):
             if f["tx"] in seen:
                 continue
-            funding.append(dict(a=f["funder"], b=f["wallet"], eth=fmt(int(f["wei"]) / 1e18) + " ETH", shared=f["shared"],
+            funding.append(dict(a=f["funder"], b=f["wallet"], eth=fmt(int(f["wei"]) / 1e18) + " ETH",
                                 date=datetime.fromtimestamp(f["time"], timezone.utc).strftime("%Y-%m-%d") if f.get("time") else "", tx=f["tx"]))
             seen.add(f["tx"])
         # a payment that was also the wallet's first funding is shown once, as funding
         clusters.append(dict(
             members=c["wallets"],
-            pairs=list(pairs.values()),
             payments=[dict(a=g["a"], b=g["b"], n=g["n"], total=", ".join(f"{fmt(v)} {k}" for k, v in g["sums"].items()),
-                           kinds=sorted(g["kinds"]), first=g["first"]) for g in pays.values()],
+                           first=g["first"]) for g in pays.values()],
             funding=funding,
         ))
     return dict(moves=moves, clusters=clusters)
@@ -662,7 +458,6 @@ def view(r):
             sec["tables"] = [dict(title="", rows=rows, blocks=[])]
     theft = [x for f in checks.get("title", {}).get("findings", []) if f["level"] in ("Priority", "Review")
              for x in f["evidence"] if x in moves]
-    parties = {a for x in theft for a in (moves[x]["frm"], moves[x]["to"])} - {ZERO}
     overall = r.get("overall") or "gray"
     worst = next((s for s in sections if s["light"] == overall), None)
     if worst and overall in ("red", "yellow", "gray"):
@@ -674,21 +469,17 @@ def view(r):
         headline = "No check found a problem." + (f" {' and '.join(skipped)} did not apply." if skipped else "")
     sales = [m for m in ms if m["amount"] and m["frm"] != ZERO]
     return dict(
-        connections=connections(r, who),
+        connections=connections(r),
         escalation=r.get("escalation") or {},
         overall=overall,
         verdict=VERDICT[overall],
         headline=headline,
-        lead=worst["key"] if worst and overall != "green" else "",
         tiles=[dict(key=s["key"], title=s["title"], ask=s["ask"], light=s["light"], word=s["word"]) for s in sections],
         sections=sections,
-        ledger=(led := ledger(ms, who, theft)),
-        timeline=(tl := timeline(r, led, who)),
-        network=network(r, tl),
-        graph=graph(r, who, parties),
+        lanes=wallet_lanes(r, who),
+        network=network(r, transfer_tones(ms, set(theft))),
         stats=dict(transfers=len(ms), sales=len(sales), linked=sum(strong(m) for m in sales),
                    wallets=len([a for a in who if a != ZERO])),
-        wallets=[dict(letter=v, address=k) for k, v in who.items() if k != ZERO],
         rows=[dict(block(m, who), kind=m["kind"], venue=m.get("venue", "")) for m in ms],
     )
 
@@ -710,16 +501,16 @@ VIA = {  # what a wallet in between does, for the figure's outer nodes
 }
 
 
-def connections(r, who):
+def connections(r):
     """The links between wallets that held the NFT, the wallets in between, and
     the names wallets published, shaped for the figure."""
     inv = r.get("investigation") or {}
     if not inv.get("read"):
         return dict(links=[], names={}, via={})
     others = inv.get("others", {})
-    links = [dict(a=x["a"], b=x["b"], kind=x["kind"], strength=x["strength"], what=LINK[x["kind"]], n=x["n"],
+    links = [dict(a=x["a"], b=x["b"], kind=x["kind"], what=LINK[x["kind"]], n=x["n"],
                   via=x["via"], via_label=(others.get(x["via"], {}).get("label", "") if x["via"] else ""),
-                  note=x.get("note", ""), txs=x["txs"]) for x in inv.get("links", [])]
+                  note=x.get("note", "")) for x in inv.get("links", [])]
     via = {}
     for x in links:
         if not x["via"]:

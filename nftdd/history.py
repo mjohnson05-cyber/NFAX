@@ -176,26 +176,9 @@ def enrich(run, r, check):
             for m in moves:
                 m.sender = tx["from"].lower()
                 m.target = (tx.get("to") or "").lower()
-            if all(m.kind in ("Burn", "Mint") for m in moves) and (
-                run.archive or not num(tx.get("value"))
-            ):
+            if all(m.kind in ("Burn", "Mint") for m in moves) and not num(tx.get("value")):
                 for m in moves:
-                    m.notes.append(
-                        "Issuance or burn. Primary consideration unverified."
-                    )
-                    if num(tx.get("value")):
-                        from .events import leg
-
-                        m.legs.append(
-                            leg(
-                                m.sender,
-                                m.target,
-                                ZERO,
-                                num(tx["value"]),
-                                -1,
-                                "Transaction value only",
-                            )
-                        )
+                    m.notes.append("Issuance or burn. Primary consideration unverified.")
                 return
             rc = run.es(module="proxy", action="eth_getTransactionReceipt", txhash=h)
             if rc.get("transactionHash", "").lower() != h or (
@@ -270,7 +253,7 @@ def enrich(run, r, check):
 
 def reconcile(run, r, check):
     """Record a marketplace observation independently, never use a total to fill a gap."""
-    if run.archive or not r.collection:
+    if not r.collection:
         return
     from .events import amount
     from decimal import Decimal

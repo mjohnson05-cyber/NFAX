@@ -3,7 +3,7 @@ from itertools import islice
 
 from .. import chain
 from ..events import BAZAAR, HOUSE
-from ..models import short, utc
+from ..models import utc
 
 
 def onward(moves, i):

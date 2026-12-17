@@ -28,8 +28,7 @@ from itertools import islice
 from eth_hash.auto import keccak
 
 from . import chain, cluster, known
-from .data import DataError
-from .models import fmt, short, utc
+from .models import fmt, short
 from .wallets import account, profile
 
 ZERO = chain.ZERO
@@ -264,7 +263,7 @@ def run(scan, r, check):
             last[m.to] = m.time
         if m.frm in H:
             last[m.frm] = m.time
-    say = getattr(scan, "say", lambda *x, **k: None)
+    say = getattr(scan, "say", lambda *_args, **_kwargs: None)
     say(f"Reading the full ETH history of {len(holders)} wallets", "stage", holders=len(holders))
     books, partial, unread = {}, [], []
     for a in holders:

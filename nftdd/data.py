@@ -1,4 +1,4 @@
-"""Request-scoped evidence ledger with immutable replay archives and resumable reads."""
+"""Request-scoped evidence ledger with resumable reads."""
 
 import fcntl
 import hashlib
@@ -7,7 +7,6 @@ import os
 import tempfile
 import threading
 import time
-import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -29,10 +28,6 @@ def env(key):
             if k.strip() == key:
                 return v.strip().strip("\"'")
     return ""
-
-
-# Records fetched by fill-mode runs, for refreshing replay archives.
-FILLED = {}
 
 
 class DataError(Exception):
@@ -59,21 +54,14 @@ class Run:
     def __init__(
         self,
         offline=False,
-        archive=None,
         deep=False,
         cache=None,
         cancel=None,
         seconds=None,
         limit=None,
-        fill=False,
     ):
-        # fill: replay from the archive, fetch only what it lacks, and keep the new
-        # records in self.filled so a maintainer can write a refreshed archive.
-        self.fill = fill
-        self.filled = {}
-        self.offline = offline or (bool(archive) and not fill)
+        self.offline = offline
         self.cache = Path(cache or CACHE_DIR)
-        self.archive = zipfile.ZipFile(archive) if archive else None
         self.deep = deep
         self.cancel = cancel or threading.Event()
         self.deadline = time.monotonic() + (
@@ -87,10 +75,6 @@ class Run:
         self.head = None
         self.head_hash = ""
         self.memo = {}
-
-    def close(self):
-        if self.archive:
-            self.archive.close()
 
     def remaining(self):
         if self.cancel.is_set():
@@ -166,34 +150,20 @@ class Run:
                 meta["scope"]["selector"] = key["data"][:10]
             try:
                 try:
-                    if self.archive:
-                        rec = json.loads(self.archive.read(ref))
-                    else:
-                        p = (
-                            path
-                            if path.exists() or (mutable and not self.offline)
-                            else self.cache / ref
-                        )
-                        rec = json.loads(p.read_text())
+                    p = (
+                        path
+                        if path.exists() or (mutable and not self.offline)
+                        else self.cache / ref
+                    )
+                    rec = json.loads(p.read_text())
                     stamp = float(rec["t"])
                     value = rec["data"]
                     if "digest" in rec and digest(value) != rec["digest"]:
                         raise ValueError()
                     fresh = not mutable or 0 <= time.time() - stamp < 900
-                    found = self.offline or fresh or bool(self.archive)
-                except (KeyError, OSError, ValueError, TypeError, zipfile.BadZipFile):
+                    found = self.offline or fresh
+                except (KeyError, OSError, ValueError, TypeError):
                     found = False
-                if self.archive and self.fill and not found:
-                    rec = None
-                    for q in (path, self.cache / ref):
-                        try:
-                            rec = json.loads(q.read_text())
-                            break
-                        except (OSError, ValueError):
-                            continue
-                    if rec and "data" in rec:
-                        value, stamp, found = rec["data"], float(rec["t"]), True
-                        self.filled[ref] = FILLED[ref] = rec
                 if not found:
                     if self.offline:
                         raise DataError("Offline • missing or invalid record")
@@ -204,8 +174,6 @@ class Run:
                     if value is not None and (value != "0x" or key.get("action") == "eth_getCode"):
                         rec = dict(t=stamp, data=value, digest=digest(value))
                         atomic(path, rec)
-                        if self.fill:
-                            self.filled[ref] = FILLED[ref] = rec
                 meta.update(
                     observed=utc(stamp),
                     timestamp=stamp,

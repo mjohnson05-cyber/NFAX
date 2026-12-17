@@ -12,7 +12,13 @@ from nftdd.demos import CASES, CATEGORIES, IMAGES
 from nftdd.visual import document
 
 ROOT = Path(__file__).resolve().parent
+NFAX_WORDMARK = "<i></i>NFAX"
 st.set_page_config(page_title="NFAX · NFT history report", page_icon="◉", layout="wide")
+st.html("""<style>
+.nfaxlogo,.nfaxlogo:hover{color:#f5f5f7!important;text-decoration:none!important}
+.nfaxlogo{display:flex;align-items:center;gap:8px;font:italic 800 21px/40px -apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.04em}
+.nfaxlogo i{width:5px;height:16px;background:#0a84ff;box-shadow:-4px 0 rgba(10,132,255,.45);transform:skew(-17deg);margin-left:4px}
+</style>""")
 
 try:
     password = st.secrets.get("NFAX_PASSWORD")
@@ -24,15 +30,22 @@ if not isinstance(password, str) or not password:
 
 password_digest = sha256(password.encode()).digest()
 if st.session_state.get("nfax_access") != password_digest:
-    st.title("NFAX")
-    with st.form("nfax_access_form", clear_on_submit=True, width=420):
-        entered = st.text_input("Access password", type="password")
-        submitted = st.form_submit_button("Open NFAX", type="primary")
-    if submitted:
-        if hmac.compare_digest(sha256(entered.encode()).digest(), password_digest):
-            st.session_state["nfax_access"] = password_digest
-            st.rerun()
-        st.error("Incorrect password.")
+    st.html("""<style>
+[data-testid="stMainBlockContainer"]:has(.st-key-nfax-lock){
+    box-sizing:border-box;min-height:100dvh;display:flex;flex-direction:column;
+    justify-content:center;padding-block:1.5rem;
+}
+</style>""")
+    with st.container(key="nfax-lock", horizontal_alignment="center"):
+        st.html(f'<h1 class="nfaxlogo">{NFAX_WORDMARK}</h1>', width="content")
+        with st.form("nfax_access_form", clear_on_submit=True, width=420):
+            entered = st.text_input("Access password", type="password")
+            submitted = st.form_submit_button("Open NFAX", type="primary")
+        if submitted:
+            if hmac.compare_digest(sha256(entered.encode()).digest(), password_digest):
+                st.session_state["nfax_access"] = password_digest
+                st.rerun()
+            st.error("Incorrect password.")
     st.stop()
 
 # Fill the screen: above 1400 px wide the page column scales up in 100 px steps,
@@ -45,9 +58,6 @@ st.html("""<style>
 [data-testid="stMainBlockContainer"]{padding:1.2rem 28px 3rem;max-width:1136px}
 [data-testid="stVerticalBlock"]{gap:.8rem}
 .stApp{-webkit-font-smoothing:antialiased}
-.nfaxlogo,.nfaxlogo:hover{color:#f5f5f7!important;text-decoration:none!important}
-.nfaxlogo{display:flex;align-items:center;gap:8px;font:italic 800 21px/40px -apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.04em}
-.nfaxlogo i{width:5px;height:16px;background:#0a84ff;box-shadow:-4px 0 rgba(10,132,255,.45);transform:skew(-17deg);margin-left:4px}
 .hero{padding:24px 0 10px}
 .hero h1{font:700 56px/1.05 -apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.04em;margin:0 0 14px;padding:0}
 .hero p{font-size:22px;line-height:1.36;letter-spacing:-.022em;color:#a1a1a6;margin:0;max-width:34em}
@@ -133,7 +143,7 @@ def keep():
 st.session_state.update(st.session_state.pop("pending", {}))
 result = st.session_state.get("result")
 with st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center", wrap=False):
-    st.html('<a class="nfaxlogo" href="/" aria-label="NFAX home"><i></i>NFAX</a>', width="content")
+    st.html(f'<a class="nfaxlogo" href="/" aria-label="NFAX home">{NFAX_WORDMARK}</a>', width="content")
     back = st.empty()
 if not result:
     st.html('<div class="hero"><h1>Due diligence<br>for Ethereum NFTs.</h1>'

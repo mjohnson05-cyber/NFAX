@@ -105,6 +105,15 @@ h2{font-size:34px;line-height:1.12;font-weight:700;letter-spacing:-.035em;margin
 .tlhead button{font:12px var(--sans);background:var(--card2);border:0;border-radius:980px;color:var(--accent);cursor:pointer;padding:2px 10px}
 #flow2{position:relative;overflow-x:auto}
 #fig2{padding:18px 20px 12px}
+#fig2 .fighead[hidden]{display:none}
+.sanctions-box{background:var(--redbg);border:1px solid color-mix(in srgb,var(--red) 35%,transparent);border-left:3px solid var(--red);border-radius:10px;padding:10px 12px;margin:3px 0 8px;overflow-wrap:anywhere}
+.sanctions-box p{margin:0}
+.sanctions-title{font-size:12px;color:var(--red);font-weight:700}
+.sanctions-title .nd{width:7px;height:7px;background:currentColor;margin-right:6px}
+.sanctions-identity{display:flex;flex-wrap:wrap;column-gap:10px;align-items:baseline;font-size:13px;color:var(--muted)}
+.sanctions-identity strong{color:var(--ink);font-size:18px}
+.sanctions-wallet{font-size:13px}
+.sanctions-source{font-size:12px;color:var(--muted)}
 .sub{font-size:24px;line-height:1.2;font-weight:700;letter-spacing:-.03em;margin:36px 0 4px}
 #links{user-select:none;-webkit-user-select:none}
 #fig2 [data-n],#fig2 [data-t]{transition:opacity .18s}
@@ -538,7 +547,7 @@ function drawRing(){
       const anchor = ux > .3 ? "start" : ux < -.3 ? "end" : "middle";
       const pub = F.names[a] && F.names[a].name;
       const name = a === ZERO ? "Minted" : pub ? fit(pub, 150) : short(a);
-      const tag = [holder && "Current holder", l.ofac && "OFAC SDN"].filter(Boolean).join(" · ");
+      const tag = [holder && "Current holder", l.ofac && (l.sdn ? "OFAC SDN" : "Sanctions match")].filter(Boolean).join(" · ");
       const lines = uy < -.3 && tag ? [tag, name] : [name, tag].filter(Boolean);
       const wd = Math.max(...lines.map(t => t.length)) * 6.3 + 6, ht = lines.length * 14;
       let d = Math.max(r + (holder ? 13 : 9), outer && L.ring ? outer - L.R + 12 : 0), x, y, bx;
@@ -885,7 +894,7 @@ function flowKey(){
   const items = ["sale", "paid", "xfer", "linked", "trip", "theft", "parked"].filter(k => used.has(k)).map(k =>
     `<span><i class="sw" style="background:${look[k] || `var(--${k})`}"></i>${TONE_NAME[k]}</span>`);
   if (F.LW.size) items.push(`<span><i class="sw" style="background:var(--link)"></i>Linked wallets</span>`);
-  if (Object.values(F.L).some(l => l.ofac)) items.push(`<span style="color:var(--red);font-weight:600"><i class="nd" style="background:var(--red)"></i>OFAC SDN</span>`);
+  if (Object.values(F.L).some(l => l.ofac)) items.push(`<span style="color:var(--red);font-weight:600"><i class="nd" style="background:var(--red)"></i>Sanctions match</span>`);
   return `<button type="button" id="play" aria-label="Play every transfer in order">${PLAYFACE()}</button>` + items.join("");
 }
 
@@ -1040,7 +1049,7 @@ function cardHTML(){
   }
   if (f && f.n){
     const a = f.n, l = F.L[a] || {}, g = F.group[a];
-    const sub = [a === ZERO && "mint", (a === CURRENT.holder || l.holder) && "current holder", l.ofac && `<b style="color:var(--red)">OFAC SDN · ${esc(l.ofac.split(" · ")[0])}</b>`,
+    const sub = [a === ZERO && "mint", (a === CURRENT.holder || l.holder) && "current holder", l.ofac && `<b style="color:var(--red)">${l.sdn ? "OFAC SDN · " + esc(l.sdn.name) : "Chainalysis sanctions match"}</b>`,
       g && `linked with ${g.members.filter(x => x !== a).map(lab).join(", ")}`, l.kind === "funder" && "funding source"].filter(Boolean);
     const rows = F.pairs.filter(p => p.ends.includes(a)).sort((p, q) => p.moves[0].time - q.moves[0].time).map(p => {
       const o = p.ends.find(x => x !== a), out = p.moves.some(m => m.a === a), inn = p.moves.some(m => m.b === a);
@@ -1273,6 +1282,22 @@ const HOW = `<div class="how"><dl>
 
 const quiet = s => s.light === "green" || s.word === "Does not apply";
 
+function sanctionsBox(wallet){
+  const sdn = wallet.sdn;
+  const title = sdn ? "OFAC SDN match" : "Chainalysis sanctions match";
+  const role = wallet.holder ? "Current holder" : wallet.kind === "funder" ? "Funder" : "Earlier holder";
+  const identity = sdn ? `<p class="sanctions-identity"><strong>${esc(sdn.name)}</strong><span>${esc(sdn.programs.join(", "))}</span></p>` : "";
+  const source = sdn
+    ? `Screening match via Chainalysis · <a href="https://sanctionssearch.ofac.treas.gov/Details.aspx?id=${encodeURIComponent(sdn.id)}" target="_blank" rel="noopener">OFAC SDN entry ${esc(sdn.id)}&nbsp;↗</a>`
+    : "No address match in the local OFAC SDN list.";
+  return `<aside class="sanctions-box" aria-label="${title}">
+    <p class="sanctions-title"><i class="nd"></i>${title}</p>
+    ${identity}
+    <p class="sanctions-wallet">Wallet ${esc(wallet.label)} · ${role} <a href="https://etherscan.io/address/${esc(wallet.addr)}" target="_blank" rel="noopener"><code>${esc(short(wallet.addr))}</code></a></p>
+    <p class="sanctions-source">${source}</p>
+  </aside>`;
+}
+
 function render(name){
   stopPlay(); FIG = null; POS = {}; VIEW = {k: 1, x: 0, y: 0}; FOCUS = null; WIN = null;
   const r = REPORTS[name], v = r.view;
@@ -1282,17 +1307,19 @@ function render(name){
   const rows = v.tiles.map(t => `<a class="row" href="javascript:void 0" data-go="s-${t.key}"><span class="dot d-${t.light}"></span><span><b>${esc(t.title)}</b><small>${esc(t.ask)}</small></span><em class="c-${t.light}">${esc(t.word)}</em></a>`).join("");
   const ap = v.rows.map(b => `<tr><td>${esc(b.date)}</td><td>${esc(b.event)}</td><td>${esc(b.frm)} → ${esc(b.to)}</td><td class="${b.linked ? "red" : ""}">${esc(b.price || "—")}</td><td>${esc(b.venue || "")}</td><td>${esc(b.flags.join(", "))}</td><td><a href="https://etherscan.io/tx/${esc(b.tx)}" target="_blank" rel="noopener">${esc(short(b.tx))}</a></td></tr>`).join("");
   const lanes = v.lanes, wallets = Object.values(lanes).filter(l => l.kind !== "mint");
+  const sanctions = wallets.filter(l => l.ofac).map(sanctionsBox).join("");
   const esc8 = v.escalation || {};
   const widen = esc8.widened ? `<div class="widen"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg><span>${esc(esc8.text)}</span></div>` : "";
   const fig = v.network.moves.length ? `
   <h2>Holders and transactions</h2>
   <p class="cap">Each wallet that held the NFT, clockwise from the top in order of ownership. Lines are transfers of the NFT; the purple track around the outside joins wallets linked through their ETH.</p>
   <figure class="card" id="fig" style="margin:0"><div class="fighead"><div id="key" class="keyrow"></div><span class="hint">Hover to read · click to open · drag to move</span></div>
+  ${sanctions}
   <div id="flow"><div id="card" hidden></div><svg id="ring" role="img" aria-label="Wallet ring: transfers of the NFT between holders"></svg>
   <div class="zoom"><button type="button" data-z="1" aria-label="Zoom in">+</button><button type="button" data-z="-1" aria-label="Zoom out">−</button><button type="button" data-z="0" aria-label="Reset view">↺</button></div></div>
   <div id="tl"></div></figure>
   <div id="fig2wrap" hidden><h3 class="sub">Linked wallets</h3><p class="cap">ETH the holders sent each other, from each wallet's full history.</p>
-  <figure class="card" id="fig2" style="margin:0"><div class="fighead"><div id="key2" class="keyrow"></div></div><div id="flow2"><div id="card2" hidden></div><div id="links" class="lps"></div></div></figure></div>` : "";
+  <figure class="card" id="fig2" style="margin:0"><div class="fighead"><div id="key2" class="keyrow"></div></div>${sanctions}<div id="flow2"><div id="card2" hidden></div><div id="links" class="lps"></div></div></figure></div>` : "";
   $("#out").innerHTML = `
   <section class="hero">
     ${r.image ? `<img class="art" src="${esc(r.image)}" alt="" onerror="this.style.visibility='hidden'">` : `<div class="art"></div>`}
@@ -1328,7 +1355,13 @@ function render(name){
   if (fig){
     FIG = model(); FIG.LK = linkModel(FIG);
     FIG.LW = new Set(FIG.LK.comps.filter(c => c.ws.length > 1).flatMap(c => c.ws));
-    $("#fig2wrap").hidden = !FIG.LK.nodes.length;
+    const hasLinks = FIG.LK.nodes.length > 0;
+    $("#fig2wrap").hidden = !hasLinks && !sanctions;
+    if (!hasLinks && sanctions){
+      $("#fig2wrap .cap").textContent = "No ETH links to display in this report.";
+      $("#fig2 .fighead").hidden = true;
+      $("#flow2").hidden = true;
+    }
     drawFlow();
   }
 }

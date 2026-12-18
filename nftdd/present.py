@@ -3,6 +3,7 @@
 import re
 from datetime import datetime, timezone
 
+from . import known
 from .investigate import settled
 
 ZERO = "0x" + "0" * 40
@@ -378,6 +379,17 @@ def wallet_lanes(r, who):
                         holder=a == r.get("holder"), ofac=sanctioned.get(a, ""))
     for a, l in funders.items():
         lanes[a] = dict(label=l, addr=a, kind="funder", holder=False, ofac=sanctioned.get(a, ""))
+    for address in sanctioned.keys() & lanes.keys():
+        entry = known.SDN.get(address.lower())
+        if entry:
+            lanes[address]["sdn"] = dict(
+                name=entry["name"],
+                id=entry["ent"],
+                programs=[
+                    f"{known.PROGRAMS[code]} ({code})" if code in known.PROGRAMS else code
+                    for code in entry["programs"]
+                ],
+            )
     return lanes
 
 
